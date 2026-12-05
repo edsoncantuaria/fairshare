@@ -24,8 +24,14 @@ export default function HomeScreen() {
   const onCreate = async () => {
     const trimmed = name.trim();
     const members = memberNames.map((m) => m.trim()).filter(Boolean);
-    if (!trimmed) { setError(t('expense.descriptionRequired')); return; }
-    if (members.length < 2) { setError(t('members.minMembers')); return; }
+    if (!trimmed) {
+      setError(t('expense.descriptionRequired'));
+      return;
+    }
+    if (members.length < 2) {
+      setError(t('members.minMembers'));
+      return;
+    }
     const group = await createGroup(trimmed, baseCurrency, members);
     setShowCreate(false);
     setName('');
@@ -40,7 +46,10 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.container, { paddingTop: 32 }]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={[styles.container, { paddingTop: 32 }]}
+      >
         <Text style={styles.brand}>{t('app.name')}</Text>
         <Text style={styles.tagline}>{t('app.tagline')}</Text>
 
@@ -59,7 +68,9 @@ export default function HomeScreen() {
             onPress={() => setShowCreate(true)}
             style={styles.primaryButton}
           >
-            <Text style={styles.primaryButtonText}>{t('onboarding.createGroup').toUpperCase()}</Text>
+            <Text style={styles.primaryButtonText}>
+              {t('onboarding.createGroup').toUpperCase()}
+            </Text>
           </Pressable>
         </View>
 
@@ -83,7 +94,9 @@ export default function HomeScreen() {
               >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.groupName}>{g.name}</Text>
-                  <Text style={styles.muted}>{g.members.length} {t('common.members').toLowerCase()} · {g.baseCurrency}</Text>
+                  <Text style={styles.muted}>
+                    {g.members.length} {t('common.members').toLowerCase()} · {g.baseCurrency}
+                  </Text>
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </Pressable>
@@ -100,13 +113,17 @@ export default function HomeScreen() {
                 <Pressable
                   key={mode}
                   accessibilityRole="button"
-                  accessibilityLabel={t(mode === 'light' ? 'settings.themeLight' : 'settings.themeDark')}
+                  accessibilityLabel={t(
+                    mode === 'light' ? 'settings.themeLight' : 'settings.themeDark',
+                  )}
                   accessibilityState={{ selected: active }}
                   onPress={() => setPreference(mode)}
                   style={[styles.langChip, active && styles.langChipActive]}
                 >
                   <Text style={[styles.langChipText, active && styles.langChipTextActive]}>
-                    {t(mode === 'light' ? 'settings.themeLight' : 'settings.themeDark').toUpperCase()}
+                    {t(
+                      mode === 'light' ? 'settings.themeLight' : 'settings.themeDark',
+                    ).toUpperCase()}
                   </Text>
                 </Pressable>
               );
@@ -115,7 +132,12 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <Modal visible={showCreate} transparent animationType="none" onRequestClose={() => setShowCreate(false)}>
+      <Modal
+        visible={showCreate}
+        transparent
+        animationType="none"
+        onRequestClose={() => setShowCreate(false)}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('group.new')}</Text>
@@ -129,12 +151,29 @@ export default function HomeScreen() {
               placeholderTextColor={theme.colors.inkSecondary}
             />
             <Text style={styles.label}>{t('group.baseCurrency')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginBottom: 12 }}
+            >
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {['USD', 'EUR', 'BRL', 'GBP', 'JPY', 'ARS', 'MXN'].map((c) => (
-                  <Pressable key={c} accessibilityRole="button" accessibilityLabel={c} accessibilityState={{ selected: baseCurrency === c }}
-                    onPress={() => setBaseCurrency(c)} style={[styles.smallChip, baseCurrency === c && styles.smallChipActive]}>
-                    <Text style={[styles.smallChipText, baseCurrency === c && styles.langChipTextActive]}>{c}</Text>
+                  <Pressable
+                    key={c}
+                    accessibilityRole="button"
+                    accessibilityLabel={c}
+                    accessibilityState={{ selected: baseCurrency === c }}
+                    onPress={() => setBaseCurrency(c)}
+                    style={[styles.smallChip, baseCurrency === c && styles.smallChipActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.smallChipText,
+                        baseCurrency === c && styles.langChipTextActive,
+                      ]}
+                    >
+                      {c}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
@@ -155,16 +194,32 @@ export default function HomeScreen() {
                 placeholderTextColor={theme.colors.inkSecondary}
               />
             ))}
-            <Pressable accessibilityRole="button" accessibilityLabel={t('group.addMember')}
-              onPress={() => setMemberNames([...memberNames, ''])} style={styles.secondaryButton}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('group.addMember')}
+              onPress={() => setMemberNames([...memberNames, ''])}
+              style={styles.secondaryButton}
+            >
               <Text style={styles.secondaryButtonText}>{t('group.addMember').toUpperCase()}</Text>
             </Pressable>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <View style={styles.modalActions}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={() => setShowCreate(false)} style={styles.secondaryButton}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.cancel')}
+                onPress={() => setShowCreate(false)}
+                style={styles.secondaryButton}
+              >
                 <Text style={styles.secondaryButtonText}>{t('common.cancel').toUpperCase()}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('common.save')} onPress={() => { void onCreate(); }} style={styles.primaryButton}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('common.save')}
+                onPress={() => {
+                  void onCreate();
+                }}
+                style={styles.primaryButton}
+              >
                 <Text style={styles.primaryButtonText}>{t('common.save').toUpperCase()}</Text>
               </Pressable>
             </View>
@@ -182,33 +237,136 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     container: { padding: 20, gap: 16, maxWidth: 560, width: '100%', alignSelf: 'center' },
     brand: { fontFamily: font.display, fontSize: 42, color: colors.ink, marginTop: 12 },
     tagline: { fontFamily: font.body, fontSize: 16, color: colors.inkSecondary, marginTop: -8 },
-    card: { backgroundColor: colors.ticket, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 16, gap: 12 },
-    sectionLabel: { fontFamily: font.mono, fontSize: 12, color: colors.inkSecondary, textTransform: 'uppercase', letterSpacing: 1 },
+    card: {
+      backgroundColor: colors.ticket,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: 8,
+      padding: 16,
+      gap: 12,
+    },
+    sectionLabel: {
+      fontFamily: font.mono,
+      fontSize: 12,
+      color: colors.inkSecondary,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
     langRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    langChip: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 4, backgroundColor: colors.recess, justifyContent: 'center' },
+    langChip: {
+      minHeight: 44,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 4,
+      backgroundColor: colors.recess,
+      justifyContent: 'center',
+    },
     langChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     langChipText: { fontFamily: font.mono, fontSize: 12, color: colors.ink },
     langChipSub: { fontFamily: font.body, fontSize: 12, color: colors.inkSecondary },
     langChipTextActive: { color: colors.onPrimary },
     actions: { gap: 8 },
-    primaryButton: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: colors.primary, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
-    primaryButtonText: { fontFamily: font.mono, fontSize: 13, color: colors.onPrimary, letterSpacing: 1 },
-    secondaryButton: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: 'transparent', borderRadius: 4, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-    secondaryButtonText: { fontFamily: font.mono, fontSize: 13, color: colors.ink, letterSpacing: 1 },
+    primaryButton: {
+      minHeight: 48,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      backgroundColor: colors.primary,
+      borderRadius: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    primaryButtonText: {
+      fontFamily: font.mono,
+      fontSize: 13,
+      color: colors.onPrimary,
+      letterSpacing: 1,
+    },
+    secondaryButton: {
+      minHeight: 48,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      backgroundColor: 'transparent',
+      borderRadius: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    secondaryButtonText: {
+      fontFamily: font.mono,
+      fontSize: 13,
+      color: colors.ink,
+      letterSpacing: 1,
+    },
     muted: { fontFamily: font.body, fontSize: 14, color: colors.inkSecondary },
     empty: { paddingVertical: 16, gap: 4 },
     emptyTitle: { fontFamily: font.body, fontSize: 16, color: colors.ink, fontWeight: '600' },
-    groupRow: { minHeight: 56, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.hairline, flexDirection: 'row', alignItems: 'center' },
+    groupRow: {
+      minHeight: 56,
+      paddingVertical: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.hairline,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
     groupName: { fontFamily: font.display, fontSize: 22, color: colors.ink },
     chevron: { fontFamily: font.mono, fontSize: 24, color: colors.inkSecondary, paddingLeft: 12 },
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', padding: 20 },
-    modalCard: { backgroundColor: colors.ticket, borderRadius: 8, borderWidth: 1, borderColor: colors.border, padding: 20, gap: 10, maxWidth: 560, width: '100%', alignSelf: 'center' },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.35)',
+      justifyContent: 'center',
+      padding: 20,
+    },
+    modalCard: {
+      backgroundColor: colors.ticket,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 20,
+      gap: 10,
+      maxWidth: 560,
+      width: '100%',
+      alignSelf: 'center',
+    },
     modalTitle: { fontFamily: font.display, fontSize: 28, color: colors.ink, marginBottom: 4 },
-    label: { fontFamily: font.mono, fontSize: 12, color: colors.inkSecondary, textTransform: 'uppercase', letterSpacing: 1 },
-    input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontFamily: font.body, fontSize: 16, color: colors.ink, backgroundColor: colors.paper },
-    modalActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 8, flexWrap: 'wrap' },
+    label: {
+      fontFamily: font.mono,
+      fontSize: 12,
+      color: colors.inkSecondary,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    input: {
+      minHeight: 48,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 4,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontFamily: font.body,
+      fontSize: 16,
+      color: colors.ink,
+      backgroundColor: colors.paper,
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: 8,
+      justifyContent: 'flex-end',
+      marginTop: 8,
+      flexWrap: 'wrap',
+    },
     error: { fontFamily: font.body, fontSize: 14, color: colors.oweText },
-    smallChip: { minHeight: 44, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 4, backgroundColor: colors.recess },
+    smallChip: {
+      minHeight: 44,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 4,
+      backgroundColor: colors.recess,
+    },
     smallChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     smallChipText: { fontFamily: font.mono, fontSize: 12, color: colors.ink },
   });

@@ -1,60 +1,78 @@
-# Fairshare
+<a id="readme-top"></a>
+<p align="center"><img src="assets/brand/logo.svg" width="96" alt="Fairshare"></p>
+<h1 align="center">Fairshare</h1>
+<p align="center">Split the trip. Settle with the fewest transfers.</p>
+<p align="center">English · [Português](README.pt-BR.md) · [Español](README.es.md)</p>
 
-Fairshare is an offline-first expense-splitting notebook for trips and temporary shared homes. It tracks who paid, who participated, and suggests the smallest set of transfers to settle up.
+<p align="center"><img src="docs/assets/preview.gif" width="320" alt="Fairshare group and settle screens"></p>
 
-Status: early working prototype (domain + core UI + web export smoke test). See `docs/revisao.md` for honest gaps.
+Fairshare is an offline-first expense-splitting notebook for trips and temporary shared homes. It tracks who paid, who participated, and suggests the smallest set of transfers to settle up. No account, no server.
 
-## What works now
+> [!IMPORTANT]
+> Local-first: everything stays on the device. Fairshare does not move money; it tells people who owes whom.
 
-- Local group notebook (no server, no account).
-- Members (2-30), expenses, settlements, exchange rates.
-- Split modes: equal, by parts, by exact amounts, by percentages.
-- Integer minor-unit arithmetic (supports 0 and 3 decimal currencies like JPY/KWD).
-- Settlement suggestions with minimum-transfer algorithm (exact for up to 10 non-zero balances, greedy above).
-- JSON export/import (schema versioned, validated with zod).
-- Languages: English (default), Portuguese (Brazil), Spanish.
-- Light/dark theme.
-- Web build from the same Expo/React Native codebase.
+## What it is not
 
-## Run
+- Not a payment app: it never moves money.
+- Not a bank or tax record.
+- No cloud sync yet: use JSON export/import to move a group between devices.
+
+## Quickstart
 
 ```bash
 npm install
 npm run web
 ```
 
-## Quality checks (real commands)
+Expected: the app opens on the group list in English (or your system language) with no sign-in.
+
+## Features
+
+- Members (2-30), expenses, settlements, exchange rates.
+- Split modes: equal, by parts, by exact amounts, by percentages.
+- Integer minor-unit arithmetic (0 and 3 decimal currencies such as JPY/KWD).
+- Minimum-transfer settlement (exact up to 10 non-zero balances, greedy above).
+- JSON export/import, schema versioned and validated with zod.
+- English, Portuguese (Brazil) and Spanish; light and dark themes.
+- Same codebase on Android, iOS and web (Expo / React Native).
+
+## What it validates
+
+| Rule | Covered by |
+| --- | --- |
+| Money is exact: 0, 2 and 3 decimal currencies, half-up rounding | `tests/domain/money.test.ts` |
+| Equal, parts, exact-amount and percentage splits; remainders are distributed deterministically | `tests/domain/split.test.ts` |
+| Exact amounts must sum to the total; percentages must sum to 100%; no unknown, duplicate or empty participants; no negative amounts | `tests/domain/split.test.ts` |
+| Settlement is optimal up to 10 non-zero balances and checked against brute force | `tests/domain/settle.test.ts` |
+| Currency conversion needs a valid rate | `tests/domain/money.test.ts` |
+| Import rejects invalid JSON, a missing schema version and a mismatched group; duplicates are detected and skipped on merge | `tests/domain/exportImport.test.ts` |
+| Every locale key exists in English, Portuguese and Spanish | `tests/domain/i18n.test.ts` |
+| Light and dark themes meet WCAG AA contrast for text | `tests/domain/theme-contrast.test.ts` |
+
+## Screenshots
+
+![Hero](docs/screenshots/hero.png)
+
+Per screen, language (`en`, `pt-BR`, `es`) and theme in [`docs/screenshots`](docs/screenshots), regenerated with `npm run screenshots`.
+
+## How to test
+
+The same command the CI runs:
 
 ```bash
-npx tsc --noEmit
-npx eslint . --ext .ts,.tsx --max-warnings 0
-npx jest --runInBand
-npx expo export --platform web
-npx playwright test --reporter=line
+npm run check
 ```
 
-Heavy commands should be run with memory limits on constrained machines, e.g.:
-
-```bash
-systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 npx jest --runInBand
-```
+(`typecheck`, `lint`, `format:check`, `jest`; the web smoke tests run with `npm run e2e`.)
 
 ## Project layout
 
 - `app/` Expo Router screens.
 - `src/domain/` pure domain logic (money, split, balances, settle, reports, import/export).
-- `src/storage/` repository interface + SQLite/memory implementations.
-- `src/i18n/` locales and i18n setup.
-- `src/theme/` theme tokens and provider.
-- `tests/domain/` Jest domain tests.
-- `e2e/` Playwright smoke tests.
-
-## Docs
-
-- `docs/ESPECIFICACAO.md` specification.
-- `design/design-system.md` visual system.
-- `docs/revisao.md` honest review.
-- `docs/progresso.md` progress log.
+- `src/storage/` repository interface with SQLite and in-memory implementations.
+- `src/i18n/` locales and setup; `src/theme/` tokens and provider.
+- `tests/domain/` Jest domain tests; `e2e/` Playwright web tests.
+- `site/` static landing page; `docs/decisions.md` design decisions.
 
 ## License
 

@@ -24,7 +24,10 @@ function splashPage(svg, w, h) {
 }
 
 async function render(browser, html, w, h, file) {
-  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({
+    viewport: { width: w, height: h },
+    deviceScaleFactor: 1,
+  });
   const p = await context.newPage();
   await p.setContent(html, { waitUntil: 'load' });
   await p.screenshot({ path: file, omitBackground: false });
@@ -36,16 +39,46 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   await fs.mkdir(out, { recursive: true });
   await render(browser, page(lightSvg, 1024, '#FAF6F0'), 1024, 1024, path.join(out, 'icon.png'));
-  await render(browser, page(lightSvg, 1024, '#FAF6F0'), 1024, 1024, path.join(out, 'android-icon-foreground.png'));
-  await render(browser, page(lightSvg, 1024, '#FAF6F0'), 1024, 1024, path.join(out, 'ios-icon.png'));
+  await render(
+    browser,
+    page(lightSvg, 1024, '#FAF6F0'),
+    1024,
+    1024,
+    path.join(out, 'android-icon-foreground.png'),
+  );
+  await render(
+    browser,
+    page(lightSvg, 1024, '#FAF6F0'),
+    1024,
+    1024,
+    path.join(out, 'ios-icon.png'),
+  );
   const monoSvg = lightSvg
     .replace(/#FAF6F0/g, '#FFFFFF')
     .replace(/#1F1A17/g, '#000000')
     .replace(/#D98A3C/g, '#000000');
-  await render(browser, page(monoSvg, 1024, '#FFFFFF'), 1024, 1024, path.join(out, 'android-icon-monochrome.png'));
-  await render(browser, `<!doctype html><html><body style="margin:0;width:1024px;height:1024px;background:#FAF6F0"></body></html>`, 1024, 1024, path.join(out, 'android-icon-background.png'));
+  await render(
+    browser,
+    page(monoSvg, 1024, '#FFFFFF'),
+    1024,
+    1024,
+    path.join(out, 'android-icon-monochrome.png'),
+  );
+  await render(
+    browser,
+    `<!doctype html><html><body style="margin:0;width:1024px;height:1024px;background:#FAF6F0"></body></html>`,
+    1024,
+    1024,
+    path.join(out, 'android-icon-background.png'),
+  );
   await render(browser, page(lightSvg, 48, '#FAF6F0'), 48, 48, path.join(out, 'favicon.png'));
-  await render(browser, splashPage(lightSvg, 1284, 2778), 1284, 2778, path.join(out, 'splash-icon.png'));
+  await render(
+    browser,
+    splashPage(lightSvg, 1284, 2778),
+    1284,
+    2778,
+    path.join(out, 'splash-icon.png'),
+  );
   const og = `<!doctype html><html><head><meta charset="utf-8">
   <style>html,body{margin:0;width:1200px;height:630px;background:#FAF6F0;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif}
   .row{display:flex;align-items:center;gap:48px}

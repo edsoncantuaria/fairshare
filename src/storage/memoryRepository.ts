@@ -41,7 +41,11 @@ export class MemoryRepository implements Repository {
   }
 
   async saveExpense(expense: Expense): Promise<void> {
-    this.expenses.set(expense.id, { ...expense, participantIds: [...expense.participantIds], shares: expense.shares.map((s) => ({ ...s })) });
+    this.expenses.set(expense.id, {
+      ...expense,
+      participantIds: [...expense.participantIds],
+      shares: expense.shares.map((s) => ({ ...s })),
+    });
   }
 
   async deleteExpense(id: string): Promise<void> {

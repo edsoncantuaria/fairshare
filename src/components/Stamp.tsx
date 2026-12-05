@@ -14,18 +14,18 @@ export function Stamp({ label, tone, rotate }: Props) {
   const { theme } = useTheme();
   const { colors, font } = theme;
   const color =
-    tone === 'receive' ? colors.receiveText :
-    tone === 'owe' ? colors.oweText :
-    tone === 'settled' ? colors.inkSecondary :
-    colors.inkSecondary;
+    tone === 'receive'
+      ? colors.receiveText
+      : tone === 'owe'
+        ? colors.oweText
+        : tone === 'settled'
+          ? colors.inkSecondary
+          : colors.inkSecondary;
   const borderStyle = tone === 'settled' ? 'dashed' : 'solid';
   const rotation = rotate ? '1.5deg' : '0deg';
   return (
     <View
-      style={[
-        styles.stamp,
-        { borderColor: color, borderStyle, transform: [{ rotate: rotation }] },
-      ]}
+      style={[styles.stamp, { borderColor: color, borderStyle, transform: [{ rotate: rotation }] }]}
       accessibilityLabel={label}
     >
       <Text style={[styles.text, { color, fontFamily: font.mono }]}>{label.toUpperCase()}</Text>

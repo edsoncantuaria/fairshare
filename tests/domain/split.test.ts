@@ -57,60 +57,106 @@ describe('computeSplit', () => {
   });
 
   test('parts/weights split', () => {
-    const r = computeSplit(1000, ['a', 'b', 'c'], 'parts', [
-      { memberId: 'a', value: 2 },
-      { memberId: 'b', value: 1 },
-      { memberId: 'c', value: 1 },
-    ], members);
+    const r = computeSplit(
+      1000,
+      ['a', 'b', 'c'],
+      'parts',
+      [
+        { memberId: 'a', value: 2 },
+        { memberId: 'b', value: 1 },
+        { memberId: 'c', value: 1 },
+      ],
+      members,
+    );
     expect(r.perMember).toEqual({ a: 500, b: 250, c: 250 });
   });
 
   test('parts split with remainder is deterministic', () => {
-    const r = computeSplit(100, ['a', 'b', 'c'], 'parts', [
-      { memberId: 'a', value: 1 },
-      { memberId: 'b', value: 1 },
-      { memberId: 'c', value: 1 },
-    ], members);
+    const r = computeSplit(
+      100,
+      ['a', 'b', 'c'],
+      'parts',
+      [
+        { memberId: 'a', value: 1 },
+        { memberId: 'b', value: 1 },
+        { memberId: 'c', value: 1 },
+      ],
+      members,
+    );
     expect(Object.values(r.perMember).reduce((s, v) => s + v, 0)).toBe(100);
     expect(r.perMember.a).toBe(34); // gets remainder first by stable order
   });
 
   test('exact amounts split', () => {
-    const r = computeSplit(1000, ['a', 'b'], 'amounts', [
-      { memberId: 'a', value: 600 },
-      { memberId: 'b', value: 400 },
-    ], members);
+    const r = computeSplit(
+      1000,
+      ['a', 'b'],
+      'amounts',
+      [
+        { memberId: 'a', value: 600 },
+        { memberId: 'b', value: 400 },
+      ],
+      members,
+    );
     expect(r.perMember).toEqual({ a: 600, b: 400 });
   });
 
   test('exact amounts must sum to total', () => {
-    expect(() => computeSplit(1000, ['a', 'b'], 'amounts', [
-      { memberId: 'a', value: 600 },
-      { memberId: 'b', value: 300 },
-    ], members)).toThrow(/does not equal total/);
+    expect(() =>
+      computeSplit(
+        1000,
+        ['a', 'b'],
+        'amounts',
+        [
+          { memberId: 'a', value: 600 },
+          { memberId: 'b', value: 300 },
+        ],
+        members,
+      ),
+    ).toThrow(/does not equal total/);
   });
 
   test('percentages split', () => {
-    const r = computeSplit(1000, ['a', 'b'], 'percentages', [
-      { memberId: 'a', value: 2500 },
-      { memberId: 'b', value: 7500 },
-    ], members);
+    const r = computeSplit(
+      1000,
+      ['a', 'b'],
+      'percentages',
+      [
+        { memberId: 'a', value: 2500 },
+        { memberId: 'b', value: 7500 },
+      ],
+      members,
+    );
     expect(r.perMember).toEqual({ a: 250, b: 750 });
   });
 
   test('percentages that do not sum to 100% are rejected', () => {
-    expect(() => computeSplit(1000, ['a', 'b'], 'percentages', [
-      { memberId: 'a', value: 3000 },
-      { memberId: 'b', value: 3000 },
-    ], members)).toThrow(/must sum to 100/);
+    expect(() =>
+      computeSplit(
+        1000,
+        ['a', 'b'],
+        'percentages',
+        [
+          { memberId: 'a', value: 3000 },
+          { memberId: 'b', value: 3000 },
+        ],
+        members,
+      ),
+    ).toThrow(/must sum to 100/);
   });
 
   test('percentages with rounding remainder distribute fairly', () => {
-    const r = computeSplit(100, ['a', 'b', 'c'], 'percentages', [
-      { memberId: 'a', value: 3333 },
-      { memberId: 'b', value: 3333 },
-      { memberId: 'c', value: 3334 },
-    ], members);
+    const r = computeSplit(
+      100,
+      ['a', 'b', 'c'],
+      'percentages',
+      [
+        { memberId: 'a', value: 3333 },
+        { memberId: 'b', value: 3333 },
+        { memberId: 'c', value: 3334 },
+      ],
+      members,
+    );
     expect(Object.values(r.perMember).reduce((s, v) => s + v, 0)).toBe(100);
     expect(r.perMember.c).toBeGreaterThanOrEqual(r.perMember.a);
   });
@@ -124,7 +170,9 @@ describe('computeSplit', () => {
   });
 
   test('rejects duplicate participant', () => {
-    expect(() => computeSplit(100, ['a', 'a'], 'equal', [], members)).toThrow(/Duplicate participant/);
+    expect(() => computeSplit(100, ['a', 'a'], 'equal', [], members)).toThrow(
+      /Duplicate participant/,
+    );
   });
 
   test('rejects negative amount', () => {

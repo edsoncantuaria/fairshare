@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Showcase kit: README in three languages, hero/og/preview assets, static landing page in `site/`, community files, CI workflow.
+- `npm run check` (typecheck, lint, format check, tests); code formatted with Prettier.
+
 ## 0.1.0 - 2026-12-05
 
 - Initial Fairshare scaffold: Expo SDK 58 + React Native + web export.

@@ -1,5 +1,10 @@
 import { roundHalfUp, roundHalfUpBigInt, convertToBaseMinor } from '../../src/domain/money';
-import { formatMinor, parseAmountToMinor, getCurrency, minorUnitFactor } from '../../src/domain/currencies';
+import {
+  formatMinor,
+  parseAmountToMinor,
+  getCurrency,
+  minorUnitFactor,
+} from '../../src/domain/currencies';
 
 describe('currencies', () => {
   test('supports 0-decimal currencies', () => {
@@ -118,6 +123,13 @@ describe('convertToBaseMinor', () => {
   });
 
   test('throws on invalid rate', () => {
-    expect(() => convertToBaseMinor(100, 'USD', 'BRL', { currency: 'USD', numerator: 0, denominator: 1, updatedAt: 'x' })).toThrow();
+    expect(() =>
+      convertToBaseMinor(100, 'USD', 'BRL', {
+        currency: 'USD',
+        numerator: 0,
+        denominator: 1,
+        updatedAt: 'x',
+      }),
+    ).toThrow();
   });
 });

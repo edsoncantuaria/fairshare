@@ -42,11 +42,7 @@ export function minorUnitFactor(decimals: number): number {
   return f;
 }
 
-export function formatMinor(
-  amountMinor: number,
-  currencyCode: string,
-  locale: string,
-): string {
+export function formatMinor(amountMinor: number, currencyCode: string, locale: string): string {
   const info = getCurrency(currencyCode);
   const factor = minorUnitFactor(info.decimals);
   const sign = amountMinor < 0 ? '-' : '';

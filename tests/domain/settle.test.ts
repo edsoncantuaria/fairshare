@@ -12,7 +12,10 @@ function bruteForceMinTransfers(items: BalanceEntry[]): number {
   function maxGroups(mask: number): number {
     if (mask === 0) return 0;
     if (memo[mask] !== -2) return memo[mask];
-    if (sums[mask] !== 0) { memo[mask] = -1; return -1; }
+    if (sums[mask] !== 0) {
+      memo[mask] = -1;
+      return -1;
+    }
     const lsb = mask & -mask;
     let best = -1;
     for (let sub = mask; sub > 0; sub = (sub - 1) & mask) {
@@ -65,26 +68,34 @@ describe('computeSettlements', () => {
   });
 
   test('all zero', () => {
-    expect(computeSettlements([
-      { memberId: 'a', netMinor: 0 },
-      { memberId: 'b', netMinor: 0 },
-    ])).toEqual([]);
+    expect(
+      computeSettlements([
+        { memberId: 'a', netMinor: 0 },
+        { memberId: 'b', netMinor: 0 },
+      ]),
+    ).toEqual([]);
   });
 
   test('one debtor one creditor', () => {
-    const t = assertSettlementProperties([
-      { memberId: 'a', netMinor: 500 },
-      { memberId: 'b', netMinor: -500 },
-    ], 'simple');
+    const t = assertSettlementProperties(
+      [
+        { memberId: 'a', netMinor: 500 },
+        { memberId: 'b', netMinor: -500 },
+      ],
+      'simple',
+    );
     expect(t).toEqual([{ fromMemberId: 'b', toMemberId: 'a', amountMinor: 500 }]);
   });
 
   test('three people simple', () => {
-    const t = assertSettlementProperties([
-      { memberId: 'a', netMinor: 300 },
-      { memberId: 'b', netMinor: -100 },
-      { memberId: 'c', netMinor: -200 },
-    ], 'three');
+    const t = assertSettlementProperties(
+      [
+        { memberId: 'a', netMinor: 300 },
+        { memberId: 'b', netMinor: -100 },
+        { memberId: 'c', netMinor: -200 },
+      ],
+      'three',
+    );
     expect(t.length).toBe(2);
   });
 
@@ -136,10 +147,12 @@ describe('computeSettlements', () => {
   });
 
   test('amounts do not balance throws', () => {
-    expect(() => computeSettlements([
-      { memberId: 'a', netMinor: 100 },
-      { memberId: 'b', netMinor: -50 },
-    ])).toThrow(/do not sum to zero/);
+    expect(() =>
+      computeSettlements([
+        { memberId: 'a', netMinor: 100 },
+        { memberId: 'b', netMinor: -50 },
+      ]),
+    ).toThrow(/do not sum to zero/);
   });
 
   test('deterministic output order', () => {

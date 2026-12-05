@@ -10,12 +10,12 @@ export interface Theme {
     inkSecondary: string;
     border: string;
     hairline: string;
-    receive: string;      // sage accent/fill
-    receiveText: string;  // sage text on paper (AA)
-    owe: string;          // terracotta fill
-    oweText: string;      // terracotta text on paper (AA)
-    amber: string;        // focus / active tag / exchange badge
-    amberText: string;    // amber text when needed on paper
+    receive: string; // sage accent/fill
+    receiveText: string; // sage text on paper (AA)
+    owe: string; // terracotta fill
+    oweText: string; // terracotta text on paper (AA)
+    amber: string; // focus / active tag / exchange badge
+    amberText: string; // amber text when needed on paper
     white: string;
     danger: string;
     dangerText: string;

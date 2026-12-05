@@ -17,11 +17,7 @@ export function Ticket({ children, stub, style, testID }: Props) {
   return (
     <View
       testID={testID}
-      style={[
-        styles.card,
-        { backgroundColor: colors.ticket, borderColor: colors.border },
-        style,
-      ]}
+      style={[styles.card, { backgroundColor: colors.ticket, borderColor: colors.border }, style]}
     >
       <View style={styles.body}>{children}</View>
       {stub ? (

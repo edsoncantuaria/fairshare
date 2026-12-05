@@ -1,0 +1,50 @@
+@font-face{font-family:"Newsreader";src:url(fonts/Newsreader_600SemiBold.ttf);font-weight:600;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(fonts/DMSans_400Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono_500Medium.ttf);font-weight:500;font-display:swap}
+:root{--paper:#FAF6F0;--stub:#F3ECE1;--ink:#1F1A17;--ink2:#5E554C;--line:#D8CEC0;--terra:#A23E18;--sage:#1F5A4A;--amber:#D98A3C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 "DM Sans",system-ui,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto;padding:20px 24px}
+.mark{font:600 24px "Newsreader",Georgia,serif}
+.langs button{background:none;border:1px solid var(--line);color:var(--ink2);padding:6px 12px;font:500 13px "JetBrains Mono",monospace;border-radius:4px;cursor:pointer;margin-left:6px}
+.langs button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+main{max-width:980px;margin:0 auto;padding:0 24px 48px}
+.hero{padding:48px 0 56px}
+.tag{font:500 13px "JetBrains Mono",monospace;letter-spacing:.1em;color:var(--terra);margin:0 0 16px}
+h1{font:600 clamp(36px,6vw,68px)/1.05 "Newsreader",Georgia,serif;margin:0 0 20px;max-width:780px}
+.lead{max-width:600px;color:var(--ink2);margin:0 0 40px}
+.stage{max-width:520px}
+.ticket{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:visible}
+.half{padding:22px 26px;display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:10px 10px 0 0;transition:transform .5s cubic-bezier(.3,.8,.3,1)}
+.bottom-half{background:var(--stub);border-radius:0 0 10px 10px;min-height:128px;justify-content:center}
+.label{font:500 12px "JetBrains Mono",monospace;letter-spacing:.1em;color:var(--ink2)}
+.amount{font:600 54px/1.1 "Newsreader",Georgia,serif}
+.perf{height:0;border-top:2px dashed var(--line);position:relative}
+.perf::before,.perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--paper);border:1px solid var(--line)}
+.perf::before{left:-11px}.perf::after{right:-11px}
+.transfers{list-style:none;margin:0;padding:0;font-size:17px}
+.transfers li{display:flex;gap:8px;align-items:baseline;padding:4px 0}
+.transfers i{font-style:normal;color:var(--ink2)}
+.transfers span{margin-left:auto;font:500 17px "JetBrains Mono",monospace;color:var(--terra)}
+.transfers li:first-child span{color:var(--terra)}
+.bottom-half .transfers{opacity:.0;transition:opacity .35s ease-out .25s}
+.stage[data-ticket=torn] .bottom-half .transfers{opacity:1}
+.stage[data-ticket=torn] .top-half{transform:translate(-8px,-14px) rotate(-1.5deg)}
+.stage[data-ticket=torn] .bottom-half{transform:translate(6px,22px) rotate(1deg)}
+.stage[data-ticket=tearing] .half{animation:shake .3s ease-in-out}
+@keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+.tear{margin-top:36px;background:var(--ink);color:var(--paper);border:0;border-radius:6px;padding:14px 32px;font:500 16px "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:transform .12s ease-out}
+.tear:active{transform:scale(.97)}
+.note{color:var(--ink2);font-size:15px;margin:14px 0 0}
+.phones{display:flex;gap:28px;flex-wrap:wrap;padding:24px 0 48px;border-top:1px solid var(--line)}
+.phones img{width:min(100%,320px);height:auto;border-radius:18px;border:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;border-top:1px solid var(--line);padding-top:36px}
+.facts b{display:block;font:600 22px "Newsreader",Georgia,serif;margin-bottom:6px}
+.facts span{color:var(--ink2);font-size:16px}
+footer{max-width:980px;margin:0 auto;padding:24px;color:var(--ink2);font-size:14px}
+a{color:var(--terra)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .45s ease-out,transform .45s ease-out}
+.reveal.on{opacity:1;transform:none}
+@media(max-width:720px){.facts{grid-template-columns:1fr}.amount{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.half,.tear,.bottom-half .transfers{transition:none}.stage[data-ticket=tearing] .half{animation:none}}

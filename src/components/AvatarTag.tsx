@@ -33,11 +33,18 @@ export function AvatarTag({ name, color, size = 28, showName = false }: Props) {
           },
         ]}
       >
-        <Text style={[styles.initials, { fontFamily: font.mono, color, fontSize: Math.max(10, Math.round(size * 0.4)) }]}>
+        <Text
+          style={[
+            styles.initials,
+            { fontFamily: font.mono, color, fontSize: Math.max(10, Math.round(size * 0.4)) },
+          ]}
+        >
           {initials(name)}
         </Text>
       </View>
-      {showName ? <Text style={[styles.name, { fontFamily: font.body, color: colors.ink }]}>{name}</Text> : null}
+      {showName ? (
+        <Text style={[styles.name, { fontFamily: font.body, color: colors.ink }]}>{name}</Text>
+      ) : null}
     </View>
   );
 }

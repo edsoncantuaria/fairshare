@@ -66,8 +66,14 @@ function greedySettle(items: BalanceEntry[]): Transfer[] {
     else if (it.netMinor < 0) debtors.push({ memberId: it.memberId, amount: -it.netMinor });
   }
   // Sort desc by amount, tie-break by id for determinism
-  creditors.sort((a, b) => b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0));
-  debtors.sort((a, b) => b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0));
+  creditors.sort(
+    (a, b) =>
+      b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0),
+  );
+  debtors.sort(
+    (a, b) =>
+      b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0),
+  );
 
   const transfers: Transfer[] = [];
   let i = 0;
@@ -197,10 +203,20 @@ function exactSettle(items: BalanceEntry[]): Transfer[] {
 function settleGroup(group: BalanceEntry[]): Transfer[] {
   const sum = group.reduce((s, b) => s + b.netMinor, 0);
   if (sum !== 0) throw new Error('Group does not sum to zero');
-  const creditors = group.filter((g) => g.netMinor > 0).map((g) => ({ memberId: g.memberId, amount: g.netMinor }));
-  const debtors = group.filter((g) => g.netMinor < 0).map((g) => ({ memberId: g.memberId, amount: -g.netMinor }));
-  creditors.sort((a, b) => b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0));
-  debtors.sort((a, b) => b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0));
+  const creditors = group
+    .filter((g) => g.netMinor > 0)
+    .map((g) => ({ memberId: g.memberId, amount: g.netMinor }));
+  const debtors = group
+    .filter((g) => g.netMinor < 0)
+    .map((g) => ({ memberId: g.memberId, amount: -g.netMinor }));
+  creditors.sort(
+    (a, b) =>
+      b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0),
+  );
+  debtors.sort(
+    (a, b) =>
+      b.amount - a.amount || (a.memberId < b.memberId ? -1 : a.memberId > b.memberId ? 1 : 0),
+  );
 
   const out: Transfer[] = [];
   let i = 0;
@@ -223,7 +239,8 @@ export function applyTransfers(balances: BalanceEntry[], transfers: Transfer[]):
   for (const b of balances) map.set(b.memberId, b.netMinor);
   for (const t of transfers) {
     if (t.amountMinor < 0) throw new Error('Negative transfer');
-    if (!map.has(t.fromMemberId) || !map.has(t.toMemberId)) throw new Error('Unknown member in transfer');
+    if (!map.has(t.fromMemberId) || !map.has(t.toMemberId))
+      throw new Error('Unknown member in transfer');
     map.set(t.fromMemberId, (map.get(t.fromMemberId) ?? 0) + t.amountMinor);
     map.set(t.toMemberId, (map.get(t.toMemberId) ?? 0) - t.amountMinor);
   }

@@ -6,3 +6,6 @@ coverage
 android
 ios
 package-lock.json
+docs
+site
+*.md

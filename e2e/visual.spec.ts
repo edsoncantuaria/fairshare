@@ -4,11 +4,14 @@ import AxeBuilder from '@axe-core/playwright';
 async function expectNoOverflow(page: Page) {
   const overflow = await page.evaluate(() => {
     const el = document.documentElement;
-    return { scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, diff: el.scrollWidth - el.clientWidth };
+    return {
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      diff: el.scrollWidth - el.clientWidth,
+    };
   });
   expect(overflow.diff, JSON.stringify(overflow)).toBeLessThanOrEqual(1);
 }
-
 
 async function checkInteractiveContrast(page: Page) {
   const failures = await page.evaluate(() => {
@@ -23,7 +26,13 @@ async function checkInteractiveContrast(page: Page) {
     }
     function luminance(hex: string): number {
       const m = hex.replace('#', '');
-      const full = m.length === 3 ? m.split('').map((c) => c + c).join('') : m;
+      const full =
+        m.length === 3
+          ? m
+              .split('')
+              .map((c) => c + c)
+              .join('')
+          : m;
       const r = parseInt(full.slice(0, 2), 16) / 255;
       const g = parseInt(full.slice(2, 4), 16) / 255;
       const b = parseInt(full.slice(4, 6), 16) / 255;
@@ -31,8 +40,10 @@ async function checkInteractiveContrast(page: Page) {
       return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
     }
     function ratio(fg: string, bg: string): number {
-      const L1 = luminance(fg); const L2 = luminance(bg);
-      const lighter = Math.max(L1, L2); const darker = Math.min(L1, L2);
+      const L1 = luminance(fg);
+      const L2 = luminance(bg);
+      const lighter = Math.max(L1, L2);
+      const darker = Math.min(L1, L2);
       return (lighter + 0.05) / (darker + 0.05);
     }
     function effectiveBg(el: Element): string {
@@ -60,7 +71,14 @@ async function checkInteractiveContrast(page: Page) {
 
     const selectors = 'button, [role="button"], [role="checkbox"], [role="tab"], a';
     const nodes = Array.from(document.querySelectorAll(selectors));
-    const bad: Array<{ text: string; fg: string; bg: string; ratio: number; min: number; tag: string }> = [];
+    const bad: Array<{
+      text: string;
+      fg: string;
+      bg: string;
+      ratio: number;
+      min: number;
+      tag: string;
+    }> = [];
 
     for (const el of nodes) {
       if (!isVisible(el)) continue;
@@ -70,7 +88,9 @@ async function checkInteractiveContrast(page: Page) {
         const t = (n.textContent || '').trim();
         if (!t) return false;
         // prefer leaves (no child elements with text)
-        const childWithText = Array.from(n.children).some((c) => ((c.textContent || '').trim().length > 0));
+        const childWithText = Array.from(n.children).some(
+          (c) => (c.textContent || '').trim().length > 0,
+        );
         return !childWithText;
       });
       const targets = candidates.length > 0 ? candidates : [el];
@@ -85,7 +105,14 @@ async function checkInteractiveContrast(page: Page) {
         const r = ratio(fgHex, bg);
         const min = isLargeText(s) ? 3 : 4.5;
         if (r < min) {
-          bad.push({ text: text.slice(0, 40), fg: fgHex, bg, ratio: Number(r.toFixed(2)), min, tag: el.tagName.toLowerCase() });
+          bad.push({
+            text: text.slice(0, 40),
+            fg: fgHex,
+            bg,
+            ratio: Number(r.toFixed(2)),
+            min,
+            tag: el.tagName.toLowerCase(),
+          });
         }
       }
     }
@@ -117,7 +144,9 @@ for (const vp of viewports) {
 
       // axe
       const results = await new AxeBuilder({ page }).analyze();
-      const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      const serious = results.violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      );
       expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
     });
   });

@@ -17,7 +17,13 @@ test.describe('tab bar', () => {
     await expect(tabs).toHaveCount(5);
 
     // 5 distinct icon testIDs
-    const ids = ['tab-icon-group', 'tab-icon-add', 'tab-icon-settle', 'tab-icon-reports', 'tab-icon-settings'];
+    const ids = [
+      'tab-icon-group',
+      'tab-icon-add',
+      'tab-icon-settle',
+      'tab-icon-reports',
+      'tab-icon-settings',
+    ];
     for (const id of ids) {
       await expect(page.getByTestId(id).first()).toBeVisible();
     }
@@ -37,7 +43,10 @@ test.describe('tab bar', () => {
     const groupTab = page.getByRole('tab', { name: /Group/i }).first();
     await expect(groupTab).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('tab', { name: /Add/i }).first().click();
-    await expect(page.getByRole('tab', { name: /Add/i }).first()).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: /Add/i }).first()).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await expect(groupTab).toHaveAttribute('aria-selected', 'false');
 
     // labels visible

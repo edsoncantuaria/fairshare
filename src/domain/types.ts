@@ -69,7 +69,7 @@ export interface ExchangeRate {
   // Rate represented as rational: 1 major unit of `currency` equals
   // (numerator / denominator) major units of the group's base currency.
   // Integer-only to avoid floating point.
-  numerator: number;   // integer > 0
+  numerator: number; // integer > 0
   denominator: number; // integer > 0
   updatedAt: string;
 }
@@ -80,9 +80,9 @@ export interface GroupRates {
 
 export interface MemberBalance {
   memberId: string;
-  paidMinor: number;   // in base currency minor units
-  owedMinor: number;   // in base currency minor units
-  netMinor: number;    // paid - owed (positive = receives)
+  paidMinor: number; // in base currency minor units
+  owedMinor: number; // in base currency minor units
+  netMinor: number; // paid - owed (positive = receives)
 }
 
 export interface Transfer {

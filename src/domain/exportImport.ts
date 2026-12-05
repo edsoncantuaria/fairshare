@@ -95,8 +95,7 @@ export function serializeNotebook(notebook: Notebook): string {
 }
 
 export type ImportResult =
-  | { ok: true; notebook: Notebook; warnings: string[] }
-  | { ok: false; error: string };
+  { ok: true; notebook: Notebook; warnings: string[] } | { ok: false; error: string };
 
 export function parseNotebook(json: string): ImportResult {
   let raw: unknown;
@@ -172,7 +171,12 @@ export function mergeImported(
   notebook: Notebook,
   existingExpenses: Expense[],
   existingSettlements: SettlementPayment[],
-): { expenses: Expense[]; settlements: SettlementPayment[]; addedExpenses: number; addedSettlements: number } {
+): {
+  expenses: Expense[];
+  settlements: SettlementPayment[];
+  addedExpenses: number;
+  addedSettlements: number;
+} {
   const eIds = new Set(existingExpenses.map((e) => e.id));
   const sIds = new Set(existingSettlements.map((s) => s.id));
   const newExpenses = notebook.expenses.filter((e) => !eIds.has(e.id));

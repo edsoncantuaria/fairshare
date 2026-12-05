@@ -16,11 +16,23 @@ const group: Group = {
 
 describe('computeBalances', () => {
   test('equal split single expense', () => {
-    const expenses: Expense[] = [{
-      id: 'e1', groupId: 'g1', description: 'Dinner', amountMinor: 9000, currency: 'USD',
-      date: '2026-01-02', payerId: 'a', participantIds: ['a', 'b', 'c'],
-      splitMode: 'equal', shares: [], category: 'food', createdAt: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z',
-    }];
+    const expenses: Expense[] = [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        description: 'Dinner',
+        amountMinor: 9000,
+        currency: 'USD',
+        date: '2026-01-02',
+        payerId: 'a',
+        participantIds: ['a', 'b', 'c'],
+        splitMode: 'equal',
+        shares: [],
+        category: 'food',
+        createdAt: '2026-01-02T00:00:00Z',
+        updatedAt: '2026-01-02T00:00:00Z',
+      },
+    ];
     const r = computeBalances(group, expenses, [], {});
     const a = r.balances.find((b) => b.memberId === 'a')!;
     const b = r.balances.find((b) => b.memberId === 'b')!;
@@ -35,13 +47,27 @@ describe('computeBalances', () => {
   });
 
   test('multi-currency with conversion', () => {
-    const expenses: Expense[] = [{
-      id: 'e1', groupId: 'g1', description: 'Taxi', amountMinor: 10000, currency: 'BRL',
-      date: '2026-01-02', payerId: 'b', participantIds: ['a', 'b', 'c'],
-      splitMode: 'equal', shares: [], category: 'transport', createdAt: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z',
-    }];
+    const expenses: Expense[] = [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        description: 'Taxi',
+        amountMinor: 10000,
+        currency: 'BRL',
+        date: '2026-01-02',
+        payerId: 'b',
+        participantIds: ['a', 'b', 'c'],
+        splitMode: 'equal',
+        shares: [],
+        category: 'transport',
+        createdAt: '2026-01-02T00:00:00Z',
+        updatedAt: '2026-01-02T00:00:00Z',
+      },
+    ];
     // 1 BRL = 0.2 USD => numerator 20, denominator 100
-    const rates = { BRL: { currency: 'BRL', numerator: 20, denominator: 100, updatedAt: '2026-01-01' } };
+    const rates = {
+      BRL: { currency: 'BRL', numerator: 20, denominator: 100, updatedAt: '2026-01-01' },
+    };
     const r = computeBalances(group, expenses, [], rates);
     // Each share (3334,3333,3333 BRL minor) is converted individually (half-up):
     // 3334*20/100=666.8->667, 3333*20/100=666.6->667, 3333->667, sum=2001.
@@ -53,14 +79,35 @@ describe('computeBalances', () => {
   });
 
   test('settlement payment adjusts net', () => {
-    const expenses: Expense[] = [{
-      id: 'e1', groupId: 'g1', description: 'Dinner', amountMinor: 9000, currency: 'USD',
-      date: '2026-01-02', payerId: 'a', participantIds: ['a', 'b', 'c'],
-      splitMode: 'equal', shares: [], category: 'food', createdAt: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z',
-    }];
-    const settlements = [{
-      id: 's1', groupId: 'g1', fromMemberId: 'b', toMemberId: 'a', amountMinor: 3000, currency: 'USD', date: '2026-01-03', createdAt: '2026-01-03T00:00:00Z',
-    }];
+    const expenses: Expense[] = [
+      {
+        id: 'e1',
+        groupId: 'g1',
+        description: 'Dinner',
+        amountMinor: 9000,
+        currency: 'USD',
+        date: '2026-01-02',
+        payerId: 'a',
+        participantIds: ['a', 'b', 'c'],
+        splitMode: 'equal',
+        shares: [],
+        category: 'food',
+        createdAt: '2026-01-02T00:00:00Z',
+        updatedAt: '2026-01-02T00:00:00Z',
+      },
+    ];
+    const settlements = [
+      {
+        id: 's1',
+        groupId: 'g1',
+        fromMemberId: 'b',
+        toMemberId: 'a',
+        amountMinor: 3000,
+        currency: 'USD',
+        date: '2026-01-03',
+        createdAt: '2026-01-03T00:00:00Z',
+      },
+    ];
     const r = computeBalances(group, expenses, settlements, {});
     const a = r.balances.find((x) => x.memberId === 'a')!;
     const b = r.balances.find((x) => x.memberId === 'b')!;

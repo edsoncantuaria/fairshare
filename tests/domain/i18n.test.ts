@@ -7,20 +7,45 @@ type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 function flatten(obj: Json, prefix = ''): Array<{ key: string; value: string }> {
   if (obj === null || obj === undefined) return [];
   if (typeof obj === 'string') return [{ key: prefix, value: obj }];
-  if (typeof obj === 'number' || typeof obj === 'boolean') return [{ key: prefix, value: String(obj) }];
+  if (typeof obj === 'number' || typeof obj === 'boolean')
+    return [{ key: prefix, value: String(obj) }];
   if (Array.isArray(obj)) return obj.flatMap((v, i) => flatten(v, `${prefix}[${i}]`));
   return Object.entries(obj).flatMap(([k, v]) => flatten(v, prefix ? `${prefix}.${k}` : k));
 }
 
 const locales: Record<string, Json> = { en, 'pt-BR': ptBR, es };
 
-const KNOWN_SHORT = new Set(['OK', 'No', 'Sí', 'Tú', '%', '·', '—', '-', 'EUR', 'USD', 'BRL', 'GBP', 'JPY', 'to', 'To', 'De', 'de', 'a', 'A']);
+const KNOWN_SHORT = new Set([
+  'OK',
+  'No',
+  'Sí',
+  'Tú',
+  '%',
+  '·',
+  '—',
+  '-',
+  'EUR',
+  'USD',
+  'BRL',
+  'GBP',
+  'JPY',
+  'to',
+  'To',
+  'De',
+  'de',
+  'a',
+  'A',
+]);
 
 describe('i18n locales', () => {
   test('all locale keys exist in every language', () => {
-    const enKeys = flatten(en).map((e) => e.key).sort();
+    const enKeys = flatten(en)
+      .map((e) => e.key)
+      .sort();
     for (const [name, locale] of Object.entries(locales)) {
-      const keys = flatten(locale).map((e) => e.key).sort();
+      const keys = flatten(locale)
+        .map((e) => e.key)
+        .sort();
       expect({ locale: name, keys }).toEqual({ locale: name, keys: enKeys });
     }
   });

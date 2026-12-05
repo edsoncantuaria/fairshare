@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test';
 test.describe('ticket component usage', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('recent expenses and suggested transfers use Ticket; dark notches match paper', async ({ page }) => {
+  test('recent expenses and suggested transfers use Ticket; dark notches match paper', async ({
+    page,
+  }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Create a group' }).click();
     await page.getByLabel('Group name').fill('Ticket Test');
@@ -32,11 +34,17 @@ test.describe('ticket component usage', () => {
     await expect(page.getByTestId('ticket-dash').first()).toBeAttached();
 
     // Suggested transfers are also Tickets
-    await page.getByRole('tab', { name: /Settle/i }).first().click();
+    await page
+      .getByRole('tab', { name: /Settle/i })
+      .first()
+      .click();
     await expect(page.getByTestId('suggested-transfer-0')).toBeVisible();
 
     // Dark mode: notches background must match dark paper color (#17140F => rgb(23, 20, 15))
-    await page.getByRole('tab', { name: /Settings/i }).first().click();
+    await page
+      .getByRole('tab', { name: /Settings/i })
+      .first()
+      .click();
     await page.getByRole('button', { name: 'Dark' }).click();
 
     await page.getByRole('tab', { name: /Group/i }).first().click();

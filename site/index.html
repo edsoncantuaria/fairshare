@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fairshare — split the trip, settle with the fewest transfers</title>
+<meta name="description" content="Offline expense splitting for trips and shared homes. Who paid, who joined, and the smallest set of transfers to settle up. No account, no server.">
+<link rel="canonical" href="/">
+<meta property="og:title" content="Fairshare — split the trip">
+<meta property="og:description" content="Offline-first expense splitting with minimum-transfer settlement in English, Português and Español.">
+<meta property="og:image" content="og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23faf6f0'/%3E%3Crect x='6' y='8' width='20' height='7' rx='2' fill='%231f1a17'/%3E%3Crect x='6' y='17' width='20' height='8' rx='2' fill='none' stroke='%231f1a17' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top">
+  <span class="mark">Fairshare</span>
+  <nav class="langs" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+    <button type="button" data-lang="es" aria-pressed="false">ES</button>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <p class="tag" data-i18n="tag">OFFLINE · NO ACCOUNT</p>
+    <h1 data-i18n="h1">Split the trip. Settle with the fewest transfers.</h1>
+    <p class="lead" data-i18n="lead">A paper notebook for trips and shared homes, in your pocket. Add who paid and who joined; Fairshare finds the smallest set of payments that evens everything out.</p>
+
+    <div class="stage" id="stage" data-ticket="whole">
+      <div class="ticket">
+        <div class="half top-half">
+          <span class="label" data-i18n="trip">LISBON WEEKEND · 4 PEOPLE</span>
+          <span class="amount">€ 424.00</span>
+        </div>
+        <div class="perf" aria-hidden="true"></div>
+        <div class="half bottom-half">
+          <ul class="transfers">
+            <li><b>Cara</b> <i>→</i> <b>Bob</b> <span>€ 41.50</span></li>
+            <li><b>Cara</b> <i>→</i> <b>Alice</b> <span>€ 3.00</span></li>
+            <li><b>Dan</b> <i>→</i> <b>Alice</b> <span>€ 23.50</span></li>
+          </ul>
+        </div>
+      </div>
+      <button class="tear" id="tear" type="button" aria-controls="stage"><span data-i18n="tear">Settle up</span></button>
+      <p class="note" data-i18n="note">Six expenses, four people, three transfers. Numbers from the demo group.</p>
+    </div>
+  </section>
+
+  <section class="phones reveal">
+    <img src="en-light-group.png" width="390" height="844" alt="Group screen: Lisbon weekend, total 424 euros, balances per person" loading="lazy">
+    <img src="en-dark-settle.png" width="390" height="844" alt="Settle screen in dark theme: three suggested transfers with mark-as-paid buttons" loading="lazy">
+  </section>
+
+  <section class="facts reveal">
+    <div><b data-i18n="f1t">Exact money</b><span data-i18n="f1">Integer minor units, JPY and KWD included. No floating-point drift.</span></div>
+    <div><b data-i18n="f2t">Four ways to split</b><span data-i18n="f2">Equal, by parts, exact amounts or percentages that must add up.</span></div>
+    <div><b data-i18n="f3t">Yours alone</b><span data-i18n="f3">Everything stays on the device. Export and import JSON, validated.</span></div>
+  </section>
+</main>
+<footer>MIT · <a href="https://github.com/edsoncantuaria/fairshare">source</a> · <a href="https://edsondev.com.br">edsondev.com.br</a></footer>
+<script src="site.js"></script>
+</body>
+</html>

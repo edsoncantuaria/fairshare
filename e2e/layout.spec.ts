@@ -52,7 +52,12 @@ async function getTabBarTop(page: Page): Promise<number> {
     let el: HTMLElement | null = tabs[0] as HTMLElement;
     for (let i = 0; i < 8 && el; i++) {
       const r = el.getBoundingClientRect();
-      if (r.height >= 40 && r.height < 140 && r.width > 200 && r.bottom > window.innerHeight - 120) {
+      if (
+        r.height >= 40 &&
+        r.height < 140 &&
+        r.width > 200 &&
+        r.bottom > window.innerHeight - 120
+      ) {
         return r.top;
       }
       el = el.parentElement;
@@ -67,7 +72,9 @@ for (const vp of viewports) {
   test.describe(`layout ${vp.name}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test(`first content below header and last content above tab bar on all screens (${vp.name})`, async ({ page }) => {
+    test(`first content below header and last content above tab bar on all screens (${vp.name})`, async ({
+      page,
+    }) => {
       await createGroup(page);
 
       const screens = [
@@ -80,7 +87,10 @@ for (const vp of viewports) {
 
       for (const screen of screens) {
         await page.getByRole('tab', { name: screen.tab }).first().click();
-        const start = page.getByTestId('screen-content-start').filter({ hasText: screen.title }).first();
+        const start = page
+          .getByTestId('screen-content-start')
+          .filter({ hasText: screen.title })
+          .first();
         await expect(start).toBeVisible({ timeout: 10000 });
 
         const headerBottom = await getHeaderBottom(page);
@@ -96,17 +106,25 @@ for (const vp of viewports) {
         // Scroll to end and check last element is above tab bar
         await page.evaluate(() => {
           // scroll the main scroll container
-          const scrollers = Array.from(document.querySelectorAll('div, main, section')).filter((el) => {
-            const s = window.getComputedStyle(el);
-            return (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 10;
-          });
+          const scrollers = Array.from(document.querySelectorAll('div, main, section')).filter(
+            (el) => {
+              const s = window.getComputedStyle(el);
+              return (
+                (s.overflowY === 'auto' || s.overflowY === 'scroll') &&
+                el.scrollHeight > el.clientHeight + 10
+              );
+            },
+          );
           for (const el of scrollers) el.scrollTop = el.scrollHeight;
           window.scrollTo(0, document.body.scrollHeight);
         });
         await page.waitForTimeout(100);
 
         const visibleEnd = page.locator('[data-testid="screen-content-end"]:visible').first();
-        await expect(visibleEnd, `screen-content-end ausente em ${screen.tab} @${vp.name}`).toBeAttached({ timeout: 5000 });
+        await expect(
+          visibleEnd,
+          `screen-content-end ausente em ${screen.tab} @${vp.name}`,
+        ).toBeAttached({ timeout: 5000 });
         await visibleEnd.scrollIntoViewIfNeeded({ timeout: 5000 });
         await page.waitForTimeout(100);
 

@@ -63,7 +63,12 @@ export function computeBalances(
     // Convert each share to base; credit payer with sum of converted shares.
     let payerCredit = 0;
     for (const [memberId, shareMinor] of Object.entries(perMember)) {
-      const shareBase = convertToBaseMinor(shareMinor, exp.currency, group.baseCurrency, rates[exp.currency]);
+      const shareBase = convertToBaseMinor(
+        shareMinor,
+        exp.currency,
+        group.baseCurrency,
+        rates[exp.currency],
+      );
       const b = get(memberId);
       b.owedMinor += shareBase;
       b.netMinor -= shareBase;
@@ -84,8 +89,14 @@ export function computeBalances(
     if (s.groupId !== group.id) continue;
     const from = get(s.fromMemberId);
     const to = get(s.toMemberId);
-    const amt = convertToBaseMinor(s.amountMinor, s.currency, group.baseCurrency, rates[s.currency]);
-    if (!Number.isInteger(amt) || amt < 0) throw new Error('Settlement amount must be non-negative integer');
+    const amt = convertToBaseMinor(
+      s.amountMinor,
+      s.currency,
+      group.baseCurrency,
+      rates[s.currency],
+    );
+    if (!Number.isInteger(amt) || amt < 0)
+      throw new Error('Settlement amount must be non-negative integer');
     from.netMinor += amt;
     to.netMinor -= amt;
   }

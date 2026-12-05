@@ -15,7 +15,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const system = useColorScheme();
   const [preference, setPreference] = useState<ThemePreference>('system');
-  const mode: ThemeMode = preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
+  const mode: ThemeMode =
+    preference === 'system' ? (system === 'dark' ? 'dark' : 'light') : preference;
   const theme = mode === 'dark' ? darkTheme : lightTheme;
   const value = useMemo(() => ({ theme, preference, setPreference }), [theme, preference]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

@@ -39,18 +39,24 @@ export class SqliteRepository implements Repository {
   }
 
   async listGroups(): Promise<Group[]> {
-    const rows = await this.db.getAllAsync<{ data: string }>('SELECT data FROM groups ORDER BY updatedAt DESC');
+    const rows = await this.db.getAllAsync<{ data: string }>(
+      'SELECT data FROM groups ORDER BY updatedAt DESC',
+    );
     return rows.map((r) => JSON.parse(r.data) as Group);
   }
   async getGroup(id: string): Promise<Group | null> {
-    const row = await this.db.getFirstAsync<{ data: string }>('SELECT data FROM groups WHERE id = ?', [id]);
+    const row = await this.db.getFirstAsync<{ data: string }>(
+      'SELECT data FROM groups WHERE id = ?',
+      [id],
+    );
     return row ? (JSON.parse(row.data) as Group) : null;
   }
   async saveGroup(group: Group): Promise<void> {
-    await this.db.runAsync(
-      'INSERT OR REPLACE INTO groups (id, data, updatedAt) VALUES (?, ?, ?)',
-      [group.id, JSON.stringify(group), group.updatedAt],
-    );
+    await this.db.runAsync('INSERT OR REPLACE INTO groups (id, data, updatedAt) VALUES (?, ?, ?)', [
+      group.id,
+      JSON.stringify(group),
+      group.updatedAt,
+    ]);
   }
   async deleteGroup(id: string): Promise<void> {
     await this.db.runAsync('DELETE FROM groups WHERE id = ?', [id]);
@@ -67,7 +73,10 @@ export class SqliteRepository implements Repository {
     return rows.map((r) => JSON.parse(r.data) as Expense);
   }
   async getExpense(id: string): Promise<Expense | null> {
-    const row = await this.db.getFirstAsync<{ data: string }>('SELECT data FROM expenses WHERE id = ?', [id]);
+    const row = await this.db.getFirstAsync<{ data: string }>(
+      'SELECT data FROM expenses WHERE id = ?',
+      [id],
+    );
     return row ? (JSON.parse(row.data) as Expense) : null;
   }
   async saveExpense(expense: Expense): Promise<void> {
@@ -90,7 +99,13 @@ export class SqliteRepository implements Repository {
   async saveSettlement(settlement: SettlementPayment): Promise<void> {
     await this.db.runAsync(
       'INSERT OR REPLACE INTO settlements (id, groupId, date, createdAt, data) VALUES (?, ?, ?, ?, ?)',
-      [settlement.id, settlement.groupId, settlement.date, settlement.createdAt, JSON.stringify(settlement)],
+      [
+        settlement.id,
+        settlement.groupId,
+        settlement.date,
+        settlement.createdAt,
+        JSON.stringify(settlement),
+      ],
     );
   }
   async deleteSettlement(id: string): Promise<void> {
@@ -113,7 +128,10 @@ export class SqliteRepository implements Repository {
     );
   }
   async deleteRate(groupId: string, currency: string): Promise<void> {
-    await this.db.runAsync('DELETE FROM rates WHERE groupId = ? AND currency = ?', [groupId, currency]);
+    await this.db.runAsync('DELETE FROM rates WHERE groupId = ? AND currency = ?', [
+      groupId,
+      currency,
+    ]);
   }
 
   async exportGroupNotebook(groupId: string) {

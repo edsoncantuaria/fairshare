@@ -51,7 +51,9 @@ describe('Stamp', () => {
 
 describe('AvatarTag', () => {
   it('renders initials and name', () => {
-    const { getByText } = renderWithTheme(<AvatarTag name="Ana Beatriz" color="#2E6F5E" showName />);
+    const { getByText } = renderWithTheme(
+      <AvatarTag name="Ana Beatriz" color="#2E6F5E" showName />,
+    );
     expect(getByText('AB')).toBeTruthy();
     expect(getByText('Ana Beatriz')).toBeTruthy();
   });
@@ -160,19 +162,45 @@ function ExpenseFormHarness() {
     { id: 'c', name: 'Cara' },
   ];
   const amountMinor = 3000;
-  const shares = mode === 'parts'
-    ? [{ memberId: 'a', value: 2 }, { memberId: 'b', value: 1 }, { memberId: 'c', value: 1 }]
-    : members.map((m) => ({ memberId: m.id }));
-  const result = computeSplit(amountMinor, members.map((m) => m.id), mode, shares, members.map((m) => m.id));
+  const shares =
+    mode === 'parts'
+      ? [
+          { memberId: 'a', value: 2 },
+          { memberId: 'b', value: 1 },
+          { memberId: 'c', value: 1 },
+        ]
+      : members.map((m) => ({ memberId: m.id }));
+  const result = computeSplit(
+    amountMinor,
+    members.map((m) => m.id),
+    mode,
+    shares,
+    members.map((m) => m.id),
+  );
   return (
     <View>
       <Text testID="mode">{mode}</Text>
       <Text testID="amount">{amount}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Set parts" onPress={() => setMode('parts')}><Text>parts</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Set amount" onPress={() => setAmount('30.00')}><Text>noop</Text></Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Set parts"
+        onPress={() => setMode('parts')}
+      >
+        <Text>parts</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Set amount"
+        onPress={() => setAmount('30.00')}
+      >
+        <Text>noop</Text>
+      </Pressable>
       <ExpenseSplitPreview
         title="Split preview"
-        lines={members.map((m) => ({ name: m.name, amount: formatMinor(result.perMember[m.id], 'USD', 'en-US') }))}
+        lines={members.map((m) => ({
+          name: m.name,
+          amount: formatMinor(result.perMember[m.id], 'USD', 'en-US'),
+        }))}
         emptyLabel="None"
       />
     </View>
@@ -181,7 +209,9 @@ function ExpenseFormHarness() {
 
 describe('Expense form preview', () => {
   it('updates preview when split mode changes', () => {
-    const { getByLabelText, getAllByText, getByText, queryAllByText } = renderWithTheme(<ExpenseFormHarness />);
+    const { getByLabelText, getAllByText, getByText, queryAllByText } = renderWithTheme(
+      <ExpenseFormHarness />,
+    );
     const equal = formatMinor(1000, 'USD', 'en-US');
     expect(getAllByText(equal).length).toBeGreaterThan(0);
     fireEvent.press(getByLabelText('Set parts'));
@@ -214,8 +244,14 @@ describe('TabIcon', () => {
 
 function DarkTicket() {
   const { setPreference } = useTheme();
-  React.useEffect(() => { setPreference('dark'); }, [setPreference]);
-  return <Ticket testID="ticket" stub={<Text>Stub</Text>}><Text>Body</Text></Ticket>;
+  React.useEffect(() => {
+    setPreference('dark');
+  }, [setPreference]);
+  return (
+    <Ticket testID="ticket" stub={<Text>Stub</Text>}>
+      <Text>Body</Text>
+    </Ticket>
+  );
 }
 
 describe('Ticket notches', () => {
@@ -229,8 +265,15 @@ describe('Ticket notches', () => {
     const right = getByTestId('ticket-notch-right');
     const leftStyles = Array.isArray(left.props.style) ? left.props.style : [left.props.style];
     const rightStyles = Array.isArray(right.props.style) ? right.props.style : [right.props.style];
-    expect(leftStyles).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: darkTheme.colors.paper })]));
-    expect(rightStyles).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: darkTheme.colors.paper })]));
+    expect(leftStyles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ backgroundColor: darkTheme.colors.paper }),
+      ]),
+    );
+    expect(rightStyles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ backgroundColor: darkTheme.colors.paper }),
+      ]),
+    );
   });
 });
-

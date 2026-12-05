@@ -42,7 +42,12 @@ export function reportByCategory(
     ledger = next;
     let expBase = 0;
     for (const shareMinor of Object.values(perMember)) {
-      expBase += convertToBaseMinor(shareMinor, exp.currency, group.baseCurrency, rates[exp.currency]);
+      expBase += convertToBaseMinor(
+        shareMinor,
+        exp.currency,
+        group.baseCurrency,
+        rates[exp.currency],
+      );
     }
     map.set(exp.category, (map.get(exp.category) ?? 0) + expBase);
   }
@@ -51,11 +56,7 @@ export function reportByCategory(
     .sort((a, b) => b.totalBaseMinor - a.totalBaseMinor || a.category.localeCompare(b.category));
 }
 
-export function reportByDay(
-  group: Group,
-  expenses: Expense[],
-  rates: GroupRates,
-): DayTotal[] {
+export function reportByDay(group: Group, expenses: Expense[], rates: GroupRates): DayTotal[] {
   const map = new Map<string, number>();
   const sorted = sortExpenses(expenses);
   let ledger: RemainderLedger = {};
@@ -72,7 +73,12 @@ export function reportByDay(
     ledger = next;
     let expBase = 0;
     for (const shareMinor of Object.values(perMember)) {
-      expBase += convertToBaseMinor(shareMinor, exp.currency, group.baseCurrency, rates[exp.currency]);
+      expBase += convertToBaseMinor(
+        shareMinor,
+        exp.currency,
+        group.baseCurrency,
+        rates[exp.currency],
+      );
     }
     map.set(exp.date, (map.get(exp.date) ?? 0) + expBase);
   }
@@ -84,12 +90,24 @@ export function reportByDay(
 export function reportPerPerson(
   group: Group,
   expenses: Expense[],
-  settlements: { fromMemberId: string; toMemberId: string; amountMinor: number; currency: string; groupId: string }[],
+  settlements: {
+    fromMemberId: string;
+    toMemberId: string;
+    amountMinor: number;
+    currency: string;
+    groupId: string;
+  }[],
   rates: GroupRates,
 ): PersonReport[] {
   const byId = new Map<string, PersonReport>();
   for (const m of group.members) {
-    byId.set(m.id, { memberId: m.id, name: m.name, paidBaseMinor: 0, owedBaseMinor: 0, netBaseMinor: 0 });
+    byId.set(m.id, {
+      memberId: m.id,
+      name: m.name,
+      paidBaseMinor: 0,
+      owedBaseMinor: 0,
+      netBaseMinor: 0,
+    });
   }
   const sorted = sortExpenses(expenses);
   let ledger: RemainderLedger = {};
@@ -106,7 +124,12 @@ export function reportPerPerson(
     ledger = next;
     let payerCredit = 0;
     for (const [memberId, shareMinor] of Object.entries(perMember)) {
-      const shareBase = convertToBaseMinor(shareMinor, exp.currency, group.baseCurrency, rates[exp.currency]);
+      const shareBase = convertToBaseMinor(
+        shareMinor,
+        exp.currency,
+        group.baseCurrency,
+        rates[exp.currency],
+      );
       const r = byId.get(memberId);
       if (r) r.owedBaseMinor += shareBase;
       payerCredit += shareBase;
@@ -121,7 +144,12 @@ export function reportPerPerson(
     if (s.groupId !== group.id) continue;
     const from = byId.get(s.fromMemberId);
     const to = byId.get(s.toMemberId);
-    const amt = convertToBaseMinor(s.amountMinor, s.currency, group.baseCurrency, rates[s.currency]);
+    const amt = convertToBaseMinor(
+      s.amountMinor,
+      s.currency,
+      group.baseCurrency,
+      rates[s.currency],
+    );
     if (from) from.netBaseMinor += amt;
     if (to) to.netBaseMinor -= amt;
   }
@@ -144,7 +172,12 @@ export function totalGroupBaseMinor(group: Group, expenses: Expense[], rates: Gr
     );
     ledger = next;
     for (const shareMinor of Object.values(perMember)) {
-      total += convertToBaseMinor(shareMinor, exp.currency, group.baseCurrency, rates[exp.currency]);
+      total += convertToBaseMinor(
+        shareMinor,
+        exp.currency,
+        group.baseCurrency,
+        rates[exp.currency],
+      );
     }
   }
   return total;
@@ -156,13 +189,31 @@ export function exportExpensesCsv(
   rates: GroupRates,
   locale: string,
 ): string {
-  const header = ['id', 'date', 'description', 'category', 'amount', 'currency', 'amount_base', 'base_currency', 'payer', 'participants', 'split_mode', 'note'];
+  const header = [
+    'id',
+    'date',
+    'description',
+    'category',
+    'amount',
+    'currency',
+    'amount_base',
+    'base_currency',
+    'payer',
+    'participants',
+    'split_mode',
+    'note',
+  ];
   const memberName = (id: string) => group.members.find((m) => m.id === id)?.name ?? id;
   const rows = expenses
     .filter((e) => e.groupId === group.id)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
     .map((e) => {
-      const baseAmount = convertToBaseMinor(e.amountMinor, e.currency, group.baseCurrency, rates[e.currency]);
+      const baseAmount = convertToBaseMinor(
+        e.amountMinor,
+        e.currency,
+        group.baseCurrency,
+        rates[e.currency],
+      );
       return [
         e.id,
         e.date,

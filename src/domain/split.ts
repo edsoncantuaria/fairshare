@@ -60,10 +60,7 @@ export function distributeWithRemainder(
   return { perMember, ledger: nextLedger };
 }
 
-export function validateParticipants(
-  participantIds: string[],
-  memberIds: string[],
-): void {
+export function validateParticipants(participantIds: string[], memberIds: string[]): void {
   if (participantIds.length === 0) throw new Error('At least one participant is required');
   const memberSet = new Set(memberIds);
   const seen = new Set<string>();
@@ -115,7 +112,8 @@ export function computeSplit(
       for (const id of participantIds) {
         const v = shareMap.get(id);
         if (v === undefined) throw new Error(`Missing amount for participant: ${id}`);
-        if (!Number.isInteger(v) || v < 0) throw new Error('Share amount must be a non-negative integer');
+        if (!Number.isInteger(v) || v < 0)
+          throw new Error('Share amount must be a non-negative integer');
         perMember[id] = v;
         sum += v;
       }
@@ -145,7 +143,8 @@ export function computeSplit(
       for (const id of participantIds) {
         const p = shareMap.get(id);
         if (p === undefined) throw new Error(`Missing percentage for participant: ${id}`);
-        if (!Number.isInteger(p) || p < 0) throw new Error('Percentage must be a non-negative integer (hundredths)');
+        if (!Number.isInteger(p) || p < 0)
+          throw new Error('Percentage must be a non-negative integer (hundredths)');
         weights.push({ id, weight: p });
         total += p;
       }

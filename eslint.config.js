@@ -5,7 +5,19 @@ const globals = require('globals');
 
 module.exports = tseslint.config(
   {
-    ignores: ['node_modules/**', 'dist/**', '.expo/**', 'web-build/**', 'coverage/**', 'android/**', 'ios/**', 'babel.config.js', 'jest.config.js', 'eslint.config.js'],
+    ignores: [
+      'node_modules/**',
+      'dist/**',
+      '.expo/**',
+      'web-build/**',
+      'coverage/**',
+      'site/**',
+      'android/**',
+      'ios/**',
+      'babel.config.js',
+      'jest.config.js',
+      'eslint.config.js',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -23,7 +35,10 @@ module.exports = tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/no-require-imports': 'off',
       'no-console': 'off',
     },
