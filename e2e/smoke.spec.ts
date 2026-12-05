@@ -20,5 +20,5 @@ test('can create a group and add an expense', async ({ page }) => {
   await page.getByLabel('Member name 1').fill('Alice');
   await page.getByLabel('Member name 2').fill('Bob');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Trip to Lisbon').first()).toBeVisible();
+  await expect(page.getByText('No expenses yet')).toBeVisible();
 });

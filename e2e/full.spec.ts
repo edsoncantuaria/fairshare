@@ -1,0 +1,182 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function expectNoOverflow(page: Page) {
+  const overflow = await page.evaluate(() => {
+    const el = document.documentElement;
+    return el.scrollWidth - el.clientWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(1);
+}
+
+async function createGroup(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create a group' }).click();
+  await page.getByLabel('Group name').fill('Trip to Lisbon');
+  // base currency EUR
+  await page.getByRole('button', { name: 'EUR' }).click();
+  await page.getByLabel('Member name 1').fill('Alice');
+  await page.getByLabel('Member name 2').fill('Bob');
+  await page.getByRole('button', { name: 'Add member' }).click();
+  await page.getByLabel('Member name 3').fill('Cara');
+  await page.getByRole('button', { name: 'Add member' }).click();
+  await page.getByLabel('Member name 4').fill('Dan');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.waitForURL(/\/group\//);
+  await expect(page.getByText('No expenses yet')).toBeVisible();
+}
+
+async function goTab(page: Page, name: string) {
+  await page.getByRole('tab', { name: new RegExp(name, 'i') }).first().click();
+}
+
+async function addExpense(
+  page: Page,
+  data: {
+    description: string;
+    amount: string;
+    currency?: string;
+    payer: string;
+    category?: string;
+    split: 'Equal' | 'By parts' | 'By amounts' | 'By percentages';
+    participants?: string[];
+    values?: Record<string, string>;
+  },
+) {
+  await goTab(page, 'Add');
+  await page.getByLabel('What was it for?').fill(data.description);
+  await page.getByRole('textbox', { name: 'Amount', exact: true }).fill(data.amount);
+  if (data.currency) {
+    await page.getByRole('button', { name: data.currency, exact: true }).click();
+  }
+  if (data.category) {
+    await page.getByRole('button', { name: data.category, exact: true }).click();
+  }
+  await page.getByRole('button', { name: data.payer, exact: true }).click();
+  // participants: default all selected; if specified, toggle off others
+  if (data.participants) {
+    const all = ['Alice', 'Bob', 'Cara', 'Dan'];
+    for (const name of all) {
+      const shouldBeOn = data.participants.includes(name);
+      const cb = page.getByRole('checkbox', { name, exact: true });
+      const checked = await cb.getAttribute('aria-checked');
+      const isOn = checked === 'true';
+      if (shouldBeOn !== isOn) await cb.click();
+    }
+  }
+  await page.getByRole('button', { name: data.split, exact: true }).click();
+  if (data.values) {
+    for (const [person, value] of Object.entries(data.values)) {
+      // label is `${name} parts/amounts/percentages` depending on mode
+      const label = data.split === 'By parts' ? `${person} parts`
+        : data.split === 'By amounts' ? `${person} amounts`
+        : `${person} percentages`;
+      await page.getByLabel(label).fill(value);
+    }
+  }
+  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  await expect(page.getByText(data.description).first()).toBeVisible();
+}
+
+test.describe('Fairshare full flow', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('complete group flow: expenses, balances, settlement, export/import, i18n, theme', async ({ page }) => {
+    await createGroup(page);
+
+    // 6 expenses, 2 currencies (EUR, USD), different split modes
+    await addExpense(page, { description: 'Dinner', amount: '120.00', currency: 'EUR', payer: 'Alice', category: 'Food', split: 'Equal' });
+    await addExpense(page, { description: 'Taxi', amount: '40.00', currency: 'EUR', payer: 'Bob', category: 'Transport', split: 'Equal' });
+
+    // USD expense: set rate first
+    await goTab(page, 'Settings');
+    await page.getByLabel('Currency', { exact: true }).fill('USD');
+    await page.getByLabel('1 USD = ? EUR').fill('0.9');
+    await page.getByRole('button', { name: 'Save', exact: true }).last().click();
+    await expect(page.getByText('1 USD = 0.9 EUR')).toBeVisible();
+
+    await addExpense(page, { description: 'Museum', amount: '60.00', currency: 'USD', payer: 'Cara', category: 'Entertainment', split: 'Equal' });
+    await addExpense(page, { description: 'Groceries', amount: '90.00', currency: 'EUR', payer: 'Dan', category: 'Groceries', split: 'By parts', values: { Alice: '2', Bob: '1', Cara: '1', Dan: '2' } });
+    await addExpense(page, { description: 'Coffee', amount: '20.00', currency: 'EUR', payer: 'Alice', category: 'Food', split: 'By amounts', values: { Alice: '5', Bob: '5', Cara: '5', Dan: '5' } });
+    await addExpense(page, { description: 'Boat', amount: '100.00', currency: 'EUR', payer: 'Bob', category: 'Entertainment', split: 'By percentages', values: { Alice: '25', Bob: '25', Cara: '25', Dan: '25' } });
+
+    // Balances (computed in domain, verified here)
+    await goTab(page, 'Group');
+    // Total: 120 + 40 + 54(60 USD*0.9) + 90 + 20 + 100 = 424.00 EUR
+    await expect(page.getByText(/€\s*424\.00/).first()).toBeVisible();
+    // Alice +26.50, Bob +41.50, Cara -44.50, Dan -23.50
+    await expect(page.getByText(/€\s*26\.50/).first()).toBeVisible();
+    await expect(page.getByText(/€\s*41\.50/).first()).toBeVisible();
+    await expect(page.getByText(/-€\s*44\.50/).first()).toBeVisible();
+    await expect(page.getByText(/-€\s*23\.50/).first()).toBeVisible();
+
+    // Settlement suggestions (deterministic): Cara->Bob 41.50, Cara->Alice 3.00, Dan->Alice 23.50
+    await goTab(page, 'Settle');
+    await expect(page.getByText('Suggested transfers')).toBeVisible();
+    await expect(page.getByText(/€\s*41\.50/).first()).toBeVisible();
+    await expect(page.getByText(/€\s*3\.00/).first()).toBeVisible();
+    await expect(page.getByText(/€\s*23\.50/).first()).toBeVisible();
+
+    // Mark one as paid
+    await page.getByRole('button', { name: /Mark as paid Cara Bob/i }).click();
+    await expect(page.getByText('Recorded payments')).toBeVisible();
+    // After paying Cara->Bob 41.50, remaining: Cara->Alice 3.00, Dan->Alice 23.50 still suggested
+    await expect(page.getByText(/Cara/).first()).toBeVisible();
+
+    // Export JSON
+    await goTab(page, 'Settings');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Export notebook (JSON)' }).click(),
+    ]);
+    const suggested = download.suggestedFilename();
+    expect(suggested).toContain('fairshare');
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+
+    // Import JSON back (merge should skip duplicates)
+    const fs = await import('node:fs/promises');
+    const json = await fs.readFile(downloadPath!, 'utf8');
+    await page.getByRole('button', { name: 'Import notebook (JSON)' }).click();
+    await page.getByRole('textbox', { name: 'Import notebook (JSON)' }).fill(json);
+    await page.getByRole('button', { name: /^(Import|Confirm)$/ }).click();
+    await expect(page.getByRole('textbox', { name: 'Import notebook (JSON)' })).not.toBeVisible();
+    await expect(page.getByText('Notebook imported')).toBeVisible();
+
+    // Language switch
+    await page.getByRole('button', { name: 'Português (Brasil)' }).click();
+    await expect(page.getByText('Ajustes').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Español' }).click();
+    await expect(page.getByText('Ajustes').first()).toBeVisible();
+    await page.getByRole('button', { name: 'English' }).click();
+    await expect(page.getByText('Settings').first()).toBeVisible();
+
+    // Theme toggle (dark then light)
+    await page.getByRole('button', { name: 'Dark' }).click();
+    await expect(page.getByText('Settings').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Light' }).click();
+    await expect(page.getByText('Settings').first()).toBeVisible();
+
+    // Axe (color-contrast active)
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
+
+    await expectNoOverflow(page);
+  });
+
+  test('delete expense asks for confirmation', async ({ page }) => {
+    await createGroup(page);
+    await addExpense(page, { description: 'Snacks', amount: '10.00', currency: 'EUR', payer: 'Alice', category: 'Food', split: 'Equal' });
+    await goTab(page, 'Group');
+    await page.getByRole('button', { name: 'Delete Snacks', exact: true }).click();
+    await expect(page.getByText('Delete expense')).toBeVisible();
+    await expect(page.getByText('This will remove the expense and recalculate balances. This cannot be undone.')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(page.getByText('Snacks').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Delete Snacks', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByText('This will remove the expense and recalculate balances. This cannot be undone.')).not.toBeVisible();
+    await expect(page.getByText('No expenses yet')).toBeVisible();
+  });
+});
