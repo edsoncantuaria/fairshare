@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, TextInput, StyleSheet, Modal, Platform } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useGlobalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../src/theme/ThemeContext';
 import { useAppStore } from '../../../src/store/appStore';
@@ -9,7 +9,7 @@ import { exportNotebook, serializeNotebook, parseNotebook, mergeImported } from 
 import { createId, nowIso } from '../../../src/domain/id';
 
 export default function GroupSettingsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useGlobalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const { theme, preference, setPreference } = useTheme();
   const { groups, expensesByGroup, settlementsByGroup, ratesByGroup, loadGroup, updateGroup, deleteGroup, saveRate, deleteRate, importNotebook } = useAppStore();
@@ -151,7 +151,7 @@ export default function GroupSettingsScreen() {
           <TextInput accessibilityLabel={t('members.name')} style={[styles.input, { flex: 1 }]} value={newMember} onChangeText={setNewMember}
             placeholder={t('members.name')} placeholderTextColor={theme.colors.inkSecondary} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('members.add')} onPress={() => { void addMember(); }} style={styles.primarySmall}>
-            <Text style={styles.primarySmallText}>{t('common.save').toUpperCase()}</Text>
+            <Text style={styles.primarySmallText}>{t('members.add').toUpperCase()}</Text>
           </Pressable>
         </View>
       </View>
@@ -172,7 +172,7 @@ export default function GroupSettingsScreen() {
           <TextInput accessibilityLabel={t('common.currency')} style={[styles.input, { width: 90 }]} value={rateCurrency} onChangeText={setRateCurrency} placeholder="USD" placeholderTextColor={theme.colors.inkSecondary} autoCapitalize="characters" />
           <TextInput accessibilityLabel={t('currencies.rateToBase', { currency: rateCurrency, base: group.baseCurrency })} style={[styles.input, { flex: 1, minWidth: 120 }]} value={rateValue} onChangeText={setRateValue}
             placeholder={`1 ${rateCurrency} = ? ${group.baseCurrency}`} placeholderTextColor={theme.colors.inkSecondary} keyboardType="decimal-pad" />
-          <Pressable accessibilityRole="button" accessibilityLabel={t('currencies.addRate')} onPress={() => { void saveRateAction(); }} style={styles.primarySmall}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.save')} onPress={() => { void saveRateAction(); }} style={styles.primarySmall}>
             <Text style={styles.primarySmallText}>{t('common.save').toUpperCase()}</Text>
           </Pressable>
         </View>
@@ -196,7 +196,7 @@ export default function GroupSettingsScreen() {
         </Pressable>
       </View>
 
-      <Modal visible={showImport} transparent animationType="fade" onRequestClose={() => setShowImport(false)}>
+      <Modal visible={showImport} transparent animationType="none" onRequestClose={() => setShowImport(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('importExport.importJson')}</Text>
@@ -206,7 +206,7 @@ export default function GroupSettingsScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={() => setShowImport(false)} style={styles.secondaryButton}>
                 <Text style={styles.secondaryButtonText}>{t('common.cancel').toUpperCase()}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('common.confirm')} onPress={() => { void doImportJson(); }} style={styles.primaryButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('common.import')} onPress={() => { void doImportJson(); }} style={styles.primaryButton}>
                 <Text style={styles.primaryButtonText}>{t('common.import').toUpperCase()}</Text>
               </Pressable>
             </View>
@@ -214,7 +214,7 @@ export default function GroupSettingsScreen() {
         </View>
       </Modal>
 
-      <Modal visible={confirmDeleteGroup} transparent animationType="fade" onRequestClose={() => setConfirmDeleteGroup(false)}>
+      <Modal visible={confirmDeleteGroup} transparent animationType="none" onRequestClose={() => setConfirmDeleteGroup(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('group.deleteTitle')}</Text>
@@ -223,7 +223,7 @@ export default function GroupSettingsScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={() => setConfirmDeleteGroup(false)} style={styles.secondaryButton}>
                 <Text style={styles.secondaryButtonText}>{t('common.cancel').toUpperCase()}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('common.confirm')} onPress={() => { void deleteGroup(group.id); setConfirmDeleteGroup(false); router.replace('/'); }} style={styles.dangerButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('common.delete')} onPress={() => { void deleteGroup(group.id); setConfirmDeleteGroup(false); router.replace('/'); }} style={styles.dangerButton}>
                 <Text style={styles.dangerButtonText}>{t('common.delete').toUpperCase()}</Text>
               </Pressable>
             </View>
@@ -238,7 +238,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
   const { colors, font } = theme;
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    container: { padding: 20, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center', paddingBottom: 40 },
+    container: { padding: 20, gap: 16, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 40 },
     title: { fontFamily: font.display, fontSize: 32, color: colors.ink },
     card: { backgroundColor: colors.ticket, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 16, gap: 10 },
     sectionLabel: { fontFamily: font.mono, fontSize: 12, color: colors.inkSecondary, textTransform: 'uppercase', letterSpacing: 1 },

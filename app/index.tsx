@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../src/theme/ThemeContext';
+import { LanguageSelector } from '../src/components/LanguageSelector';
 import { useAppStore } from '../src/store/appStore';
-import { SUPPORTED_LANGUAGES, normalizeLanguage, type AppLanguage } from '../src/i18n';
+import type { AppLanguage } from '../src/i18n';
 
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
@@ -44,24 +45,11 @@ export default function HomeScreen() {
         <Text style={styles.tagline}>{t('app.tagline')}</Text>
 
         <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{t('language.choose')}</Text>
-          <View style={styles.langRow}>
-            {SUPPORTED_LANGUAGES.map((lang) => {
-              const active = normalizeLanguage(i18n.language) === lang.code || i18n.language === lang.code;
-              return (
-                <Pressable
-                  key={lang.code}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${lang.code.toUpperCase()} ${lang.label}`}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => changeLang(lang.code)}
-                  style={[styles.langChip, active && styles.langChipActive]}
-                >
-                  <Text style={[styles.langChipText, active && styles.langChipTextActive]}>{lang.code.toUpperCase()} {lang.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <LanguageSelector
+            value={i18n.language}
+            onChange={changeLang}
+            label={t('language.choose')}
+          />
         </View>
 
         <View style={styles.actions}>
@@ -127,7 +115,7 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <Modal visible={showCreate} transparent animationType="fade" onRequestClose={() => setShowCreate(false)}>
+      <Modal visible={showCreate} transparent animationType="none" onRequestClose={() => setShowCreate(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('group.new')}</Text>
@@ -191,7 +179,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
   const { colors, font } = theme;
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    container: { padding: 20, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' },
+    container: { padding: 20, gap: 16, maxWidth: 560, width: '100%', alignSelf: 'center' },
     brand: { fontFamily: font.display, fontSize: 42, color: colors.ink, marginTop: 12 },
     tagline: { fontFamily: font.body, fontSize: 16, color: colors.inkSecondary, marginTop: -8 },
     card: { backgroundColor: colors.ticket, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 16, gap: 12 },

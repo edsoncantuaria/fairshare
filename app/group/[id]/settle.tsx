@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Modal } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useGlobalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../src/theme/ThemeContext';
 import { useAppStore } from '../../../src/store/appStore';
@@ -10,7 +10,7 @@ import { formatMinor } from '../../../src/domain/currencies';
 import { createId, nowIso, todayDate } from '../../../src/domain/id';
 
 export default function SettleScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useGlobalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const { groups, expensesByGroup, settlementsByGroup, ratesByGroup, loadGroup, saveSettlement, deleteSettlement } = useAppStore();
@@ -88,7 +88,7 @@ export default function SettleScreen() {
           ))}
       </View>
 
-      <Modal visible={!!confirmDelete} transparent animationType="fade" onRequestClose={() => setConfirmDelete(null)}>
+      <Modal visible={!!confirmDelete} transparent animationType="none" onRequestClose={() => setConfirmDelete(null)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('settle.deleteTitle')}</Text>
@@ -97,7 +97,7 @@ export default function SettleScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={t('common.cancel')} onPress={() => setConfirmDelete(null)} style={styles.secondaryButton}>
                 <Text style={styles.secondaryButtonText}>{t('common.cancel').toUpperCase()}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('common.confirm')} onPress={() => { if (confirmDelete && id) { void deleteSettlement(confirmDelete, id); } setConfirmDelete(null); }} style={styles.dangerButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('common.delete')} onPress={() => { if (confirmDelete && id) { void deleteSettlement(confirmDelete, id); } setConfirmDelete(null); }} style={styles.dangerButton}>
                 <Text style={styles.dangerButtonText}>{t('common.delete').toUpperCase()}</Text>
               </Pressable>
             </View>
@@ -112,7 +112,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
   const { colors, font } = theme;
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.paper },
-    container: { padding: 20, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center', paddingBottom: 40 },
+    container: { padding: 20, gap: 16, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 40 },
     title: { fontFamily: font.display, fontSize: 32, color: colors.ink },
     card: { backgroundColor: colors.ticket, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 16, gap: 10 },
     sectionLabel: { fontFamily: font.mono, fontSize: 12, color: colors.inkSecondary, textTransform: 'uppercase', letterSpacing: 1 },
