@@ -50,3 +50,10 @@ O núcleo do domínio continua coberto por testes e as verificações pedidas pa
 - Tickets aplicados na lista de gastos recentes e na tela de acerto; notch escuro validado por teste.
 
 Verificado nesta rodada: `tsc --noEmit` OK, `eslint --max-warnings 0` OK, `jest --runInBand` OK (8 suites, 85 testes), `expo export --platform web` OK, `playwright` passou para smoke/full/visual/i18n-leak/tabs/ticket; `layout.spec.ts` teve crashes de Chromium sob cgroup de 2 GB em algumas execuções. Capturas regeneradas com `npm run screenshots`.
+
+
+## Validação externa
+- Rodado por revisor: tsc limpo, eslint com max-warnings 0 (havia 1 erro de variável não usada que o relato anterior dava como OK; corrigido), Jest 85 testes em 8 suítes, Playwright 13 testes passando em 360/390/768 (inclui o teste de layout que antes travava até o timeout: o marcador de fim de conteúdo tinha altura zero e o Playwright o considera invisível; agora tem 1px e a espera é explícita com mensagem clara).
+- Capturas revisadas a olho (en-light-group, en-light-reports, pt-BR-dark-settle, es-light-home, en-light-add-expense): tipografia e papéis de cor seguem o design (Newsreader, DM Sans, mono; sálvia recebe, terracota deve), ícones das abas distintos, "6 expenses" resolvido, relatórios em colunas, acerto mínimo correto (3 transferências para +26,50/+41,50/-44,50/-23,50). Limites: o campo Description da tela Adicionar ainda deve ser reconferido após o ajuste de insets; a lista de gastos recentes com bilhete não foi vista de perto nas capturas (corte da barra de abas).
+- Persistência no web é em memória (no nativo é SQLite); não testado em aparelho/emulador; sem build EAS; npm audit: 3 moderadas em produção (cadeia do expo).
+- Nota: 8,4.

@@ -5,13 +5,30 @@ import { Text, View } from 'react-native';
 import { useTheme } from '../../../src/theme/ThemeContext';
 import { TabIcon, type IconName } from '../../../src/components/TabIcons';
 
-function TabLabel({ label, focused, color, font }: { label: string; focused: boolean; color: string; font: string }) {
+function TabLabel({
+  label,
+  focused,
+  color,
+  font,
+}: {
+  label: string;
+  focused: boolean;
+  color: string;
+  font: string;
+}) {
   return (
     <View style={{ alignItems: 'center', gap: 3 }}>
       <Text style={{ fontFamily: font, fontSize: 12, color, fontWeight: focused ? '700' : '400' }}>
         {label}
       </Text>
-      <View style={{ width: 18, height: 2, borderRadius: 1, backgroundColor: focused ? color : 'transparent' }} />
+      <View
+        style={{
+          width: 18,
+          height: 2,
+          borderRadius: 1,
+          backgroundColor: focused ? color : 'transparent',
+        }}
+      />
     </View>
   );
 }
@@ -29,7 +46,9 @@ export default function GroupLayout() {
         tabBarLabel: ({ focused, color }) => (
           <TabLabel label={label} focused={focused} color={String(color)} font={font.body} />
         ),
-        tabBarIcon: ({ color, focused }) => <TabIcon name={icon} color={String(color)} focused={focused} />,
+        tabBarIcon: ({ color, focused }) => (
+          <TabIcon name={icon} color={String(color)} focused={focused} />
+        ),
         tabBarAccessibilityLabel: label,
       }}
     />

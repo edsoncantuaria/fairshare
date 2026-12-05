@@ -18,9 +18,6 @@ const allKeys = Array.from(new Set([
   ...flatten(es).map((e) => e.key),
 ]));
 
-// Known short tokens that are legitimate in the UI (currency codes, symbols, etc.)
-const KNOWN_SHORT = new Set(['EUR', 'USD', 'BRL', 'GBP', 'JPY', 'OK', 'No', 'Sí', '%', '€', '$', 'R$', '£', '¥']);
-
 async function collectVisibleText(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
@@ -55,6 +52,10 @@ function assertNoLeaks(texts: string[], context: string) {
     if (/_(one|other|zero|few|many|two)\b/.test(text) && /\{\{/.test(text) === false) {
       // allow nothing - if it shows _one/_other it's a leak
       throw new Error(`[${context}] unresolved pluralization suffix in visible text: "${text}"`);
+    }
+    // contagem mal resolvida (ex.: "6 add · EUR"): número seguido de palavra minúscula curta que não é unidade conhecida
+    if (/^\d+ (add|exp|itm|cnt)\b/.test(text)) {
+      throw new Error(`[${context}] truncated count label leaked: "${text}"`);
     }
     // A value that is a bare key-like token (word.word)
     if (/^[a-z][a-zA-Z0-9]*\.[a-zA-Z][a-zA-Z0-9.]*$/.test(text)) {

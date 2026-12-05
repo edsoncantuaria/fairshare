@@ -106,7 +106,8 @@ for (const vp of viewports) {
         await page.waitForTimeout(100);
 
         const visibleEnd = page.locator('[data-testid="screen-content-end"]:visible').first();
-        await visibleEnd.scrollIntoViewIfNeeded().catch(() => {});
+        await expect(visibleEnd, `screen-content-end ausente em ${screen.tab} @${vp.name}`).toBeAttached({ timeout: 5000 });
+        await visibleEnd.scrollIntoViewIfNeeded({ timeout: 5000 });
         await page.waitForTimeout(100);
 
         const tabBarTop = await getTabBarTop(page);
