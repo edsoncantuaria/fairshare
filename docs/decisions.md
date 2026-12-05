@@ -18,5 +18,5 @@
 
 ## Open
 
-- `app/group/[id]/settings.tsx` (642 lines), `add.tsx` (623) and `reports.tsx` (439) are over the 300-line target and should be split by section.
-- Web smoke tests (`npm run e2e`) were not re-run in this pass.
+- `app/group/[id]/settings.tsx` was split into section components in `src/settings/` (screen: 71 lines; largest piece 194 lines of styles). `add.tsx` (623) and `reports.tsx` (439) are still over the 300-line target.
+- Web e2e (`npx playwright test --workers=1`, 13 tests) passed after the settings split; more than one worker exceeds a 2 GB limit with Chrome.
