@@ -8,9 +8,15 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF6F0"
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.fairshare.mobile"
+      "bundleIdentifier": "app.fairshare.mobile",
+      "icon": "./assets/ios-icon.png"
     },
     "android": {
       "adaptiveIcon": {
@@ -31,7 +37,8 @@
       "expo-sqlite",
       "expo-localization",
       "expo-font",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-image-picker"
     ],
     "experiments": {
       "typedRoutes": false
