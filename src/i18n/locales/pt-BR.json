@@ -39,7 +39,9 @@
     "color": "Cor",
     "you": "Você",
     "members": "Pessoas",
-    "none": "Nenhum"
+    "none": "Nenhum",
+    "more": "Mais",
+    "less": "Menos"
   },
   "language": {
     "label": "Idioma",
@@ -117,7 +119,13 @@
     "invalidParts": "As partes precisam somar mais que zero.",
     "amountRequired": "Informe um valor maior que zero.",
     "descriptionRequired": "Informe uma descrição.",
-    "participantRequired": "Selecione pelo menos uma pessoa."
+    "participantRequired": "Selecione pelo menos uma pessoa.",
+    "receiptPhoto": "Foto do recibo",
+    "changePhoto": "Trocar foto",
+    "photoAdded": "Foto anexada",
+    "photoWebHint": "Escolha um arquivo de imagem",
+    "editTitle": "Editar gasto",
+    "deleted": "Gasto apagado"
   },
   "settle": {
     "title": "Acerto",
@@ -147,10 +155,11 @@
     "consumed": "Consumiu",
     "net": "Saldo",
     "exportCsv": "Exportar CSV",
-    "exportPdf": "Exportar PDF",
+    "exportPdf": "Exportar PDF / imprimir",
     "exportText": "Copiar resumo",
     "noData": "Ainda não há dados para relatório",
-    "shareSummary": "Compartilhar resumo"
+    "shareSummary": "Compartilhar resumo",
+    "summaryTitle": "Resumo"
   },
   "members": {
     "title": "Pessoas",
@@ -203,7 +212,7 @@
     "importConfirmMessage": "Isso vai mesclar o caderno neste grupo. Itens duplicados serão ignorados.",
     "summaryCopied": "Resumo copiado",
     "csvExported": "CSV exportado",
-    "pdfExported": "PDF exportado"
+    "pdfExported": "PDF pronto"
   },
   "categories": {
     "food": "Comida",
@@ -230,6 +239,7 @@
     "expenseItem": "Gasto {{description}}, {{amount}}",
     "balancePositive": "{{name}} recebe {{amount}}",
     "balanceNegative": "{{name}} deve {{amount}}",
-    "balanceZero": "{{name}} está quite"
+    "balanceZero": "{{name}} está quite",
+    "receiptPhoto": "Foto do recibo"
   }
 }

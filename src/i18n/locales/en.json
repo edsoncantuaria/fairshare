@@ -39,7 +39,9 @@
     "color": "Color",
     "you": "You",
     "members": "Members",
-    "none": "None"
+    "none": "None",
+    "more": "More",
+    "less": "Less"
   },
   "language": {
     "label": "Language",
@@ -117,7 +119,13 @@
     "invalidParts": "Parts must add up to more than zero.",
     "amountRequired": "Enter an amount greater than zero.",
     "descriptionRequired": "Enter a description.",
-    "participantRequired": "Select at least one participant."
+    "participantRequired": "Select at least one participant.",
+    "receiptPhoto": "Receipt photo",
+    "changePhoto": "Change photo",
+    "photoAdded": "Photo attached",
+    "photoWebHint": "Choose an image file",
+    "editTitle": "Edit expense",
+    "deleted": "Expense deleted"
   },
   "settle": {
     "title": "Settle up",
@@ -147,10 +155,11 @@
     "consumed": "Consumed",
     "net": "Balance",
     "exportCsv": "Export CSV",
-    "exportPdf": "Export PDF",
+    "exportPdf": "Export PDF / print",
     "exportText": "Copy summary",
     "noData": "No data to report yet",
-    "shareSummary": "Share summary"
+    "shareSummary": "Share summary",
+    "summaryTitle": "Summary"
   },
   "members": {
     "title": "Members",
@@ -203,7 +212,7 @@
     "importConfirmMessage": "This will merge the notebook into this group. Duplicate items will be skipped.",
     "summaryCopied": "Summary copied",
     "csvExported": "CSV exported",
-    "pdfExported": "PDF exported"
+    "pdfExported": "PDF ready"
   },
   "categories": {
     "food": "Food",
@@ -230,6 +239,7 @@
     "expenseItem": "Expense {{description}}, {{amount}}",
     "balancePositive": "{{name}} receives {{amount}}",
     "balanceNegative": "{{name}} owes {{amount}}",
-    "balanceZero": "{{name}} is settled up"
+    "balanceZero": "{{name}} is settled up",
+    "receiptPhoto": "Receipt photo"
   }
 }
