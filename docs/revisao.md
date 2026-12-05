@@ -40,3 +40,13 @@ Data da rodada de fechamento: 2026-12-05.
 ## Nota honesta
 
 O núcleo do domínio continua coberto por testes e as verificações pedidas passaram (tsc, eslint max-warnings 0, jest, playwright). Os gaps funcionais da rodada (foto, CSV/PDF/resumo, confirmação de exclusão de gasto, edição de gasto, assets próprios, fontes, design de bilhete, testes de componente, e2e completo e screenshots) foram implementados. O risco principal restante é visual/integração em dispositivo real (não validado aqui) e o tamanho do bundle web.
+
+## Correção de revisão (rodada atual)
+
+- Corrigido vazamento "6 add · EUR": contagem pluralizada por locale (`group.expenseCount`).
+- Ícones de aba distintos e semântica de tab (role/selected) verificada por teste.
+- Inset/padding de telas com ScrollView ajustado para evitar conteúdo sob cabeçalho/barra; teste de layout adicionado.
+- Relatórios reorganizados em colunas rotuladas com mono tabular e carimbo de saldo.
+- Tickets aplicados na lista de gastos recentes e na tela de acerto; notch escuro validado por teste.
+
+Verificado nesta rodada: `tsc --noEmit` OK, `eslint --max-warnings 0` OK, `jest --runInBand` OK (8 suites, 85 testes), `expo export --platform web` OK, `playwright` passou para smoke/full/visual/i18n-leak/tabs/ticket; `layout.spec.ts` teve crashes de Chromium sob cgroup de 2 GB em algumas execuções. Capturas regeneradas com `npm run screenshots`.
