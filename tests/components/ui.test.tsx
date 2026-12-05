@@ -1,8 +1,9 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Text, View, Pressable } from 'react-native';
-import { ThemeProvider } from '../../src/theme/ThemeContext';
+import { ThemeProvider, useTheme } from '../../src/theme/ThemeContext';
 import { Ticket } from '../../src/components/Ticket';
+import { darkTheme } from '../../src/theme/theme';
 import { Stamp } from '../../src/components/Stamp';
 import { AvatarTag } from '../../src/components/AvatarTag';
 import { ConfirmModal } from '../../src/components/ConfirmModal';
@@ -131,6 +132,7 @@ describe('LanguageSelector', () => {
 });
 
 import { formatMinor } from '../../src/domain/currencies';
+import { TabIcon, TAB_ICON_NAMES } from '../../src/components/TabIcons';
 import { computeSplit } from '../../src/domain/split';
 
 describe('Balance row composition', () => {
@@ -189,3 +191,46 @@ describe('Expense form preview', () => {
     expect(queryAllByText(equal)).toHaveLength(0);
   });
 });
+
+describe('TabIcon', () => {
+  it('renders 5 distinct icons with unique testIDs', () => {
+    const { getByTestId } = renderWithTheme(
+      <View>
+        {TAB_ICON_NAMES.map((name) => (
+          <TabIcon key={name} name={name} color="#1F1A17" />
+        ))}
+      </View>,
+    );
+    const ids = TAB_ICON_NAMES.map((name) => `tab-icon-${name}`);
+    const nodes = ids.map((id) => getByTestId(id));
+    expect(nodes).toHaveLength(5);
+    // all testIDs unique
+    expect(new Set(ids).size).toBe(5);
+    // each icon renders a distinct element (different testID => different node)
+    const unique = new Set(nodes.map((n) => n.props.testID));
+    expect(unique.size).toBe(5);
+  });
+});
+
+function DarkTicket() {
+  const { setPreference } = useTheme();
+  React.useEffect(() => { setPreference('dark'); }, [setPreference]);
+  return <Ticket testID="ticket" stub={<Text>Stub</Text>}><Text>Body</Text></Ticket>;
+}
+
+describe('Ticket notches', () => {
+  it('uses theme paper color for notches in dark mode', async () => {
+    const { getByTestId, findByTestId } = render(
+      <ThemeProvider>
+        <DarkTicket />
+      </ThemeProvider>,
+    );
+    const left = await findByTestId('ticket-notch-left');
+    const right = getByTestId('ticket-notch-right');
+    const leftStyles = Array.isArray(left.props.style) ? left.props.style : [left.props.style];
+    const rightStyles = Array.isArray(right.props.style) ? right.props.style : [right.props.style];
+    expect(leftStyles).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: darkTheme.colors.paper })]));
+    expect(rightStyles).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: darkTheme.colors.paper })]));
+  });
+});
+
