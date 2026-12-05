@@ -9,6 +9,7 @@ import { reportByCategory, reportByDay, reportPerPerson, totalGroupBaseMinor } f
 import { computeBalances } from '../../../src/domain/balances';
 import { computeSettlements } from '../../../src/domain/settle';
 import { convertToBaseMinor } from '../../../src/domain/money';
+import { Stamp } from '../../../src/components/Stamp';
 
 function escapeCsv(value: string): string {
   if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
@@ -143,8 +144,8 @@ export default function ReportsScreen() {
   };
 
   return (
-    <ScrollView style={styles.safe} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{t('reports.title')}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={styles.safe} contentContainerStyle={[styles.container, { paddingTop: 32 }]}>
+      <Text style={styles.title} testID="screen-content-start">{t('reports.title')}</Text>
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>{t('reports.total')}</Text>
@@ -153,36 +154,61 @@ export default function ReportsScreen() {
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>{t('reports.byPerson')}</Text>
-        {byPerson.map((p) => (
-          <View key={p.memberId} style={styles.row}>
-            <Text style={[styles.body, { flex: 1 }]}>{p.name}</Text>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.mono}>{t('reports.paid')}: {formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}</Text>
-              <Text style={styles.mono}>{t('reports.consumed')}: {formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}</Text>
-              <Text style={[styles.mono, { color: p.netBaseMinor > 0 ? theme.colors.receiveText : p.netBaseMinor < 0 ? theme.colors.oweText : theme.colors.inkSecondary }]}>
-                {t('reports.net')}: {formatMinor(p.netBaseMinor, group.baseCurrency, locale)}
-              </Text>
+        <View style={styles.tableHeader}>
+          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.paid').toUpperCase()}</Text>
+          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.consumed').toUpperCase()}</Text>
+          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.net').toUpperCase()}</Text>
+        </View>
+        {byPerson.map((p) => {
+          const tone = p.netBaseMinor > 0 ? 'receive' : p.netBaseMinor < 0 ? 'owe' : 'settled';
+          const stampLabel = p.netBaseMinor > 0 ? t('group.receives') : p.netBaseMinor < 0 ? t('group.owes') : t('group.settled');
+          const balColor = p.netBaseMinor > 0 ? theme.colors.receiveText : p.netBaseMinor < 0 ? theme.colors.oweText : theme.colors.inkSecondary;
+          return (
+            <View key={p.memberId} style={styles.personRow}>
+              <View style={styles.personTop}>
+                <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>{p.name}</Text>
+                <Stamp label={stampLabel} tone={tone as 'receive' | 'owe' | 'settled'} rotate={tone === 'settled'} />
+              </View>
+              <View style={styles.colsRow}>
+                <Text style={[styles.colValue, styles.colRight]} accessibilityLabel={`${p.name} ${t('reports.paid')} ${formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}`}>
+                  {formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}
+                </Text>
+                <Text style={[styles.colValue, styles.colRight]} accessibilityLabel={`${p.name} ${t('reports.consumed')} ${formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}`}>
+                  {formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}
+                </Text>
+                <Text style={[styles.colValue, styles.colRight, { color: balColor }]} accessibilityLabel={`${p.name} ${t('reports.net')} ${formatMinor(p.netBaseMinor, group.baseCurrency, locale)}`}>
+                  {formatMinor(p.netBaseMinor, group.baseCurrency, locale)}
+                </Text>
+              </View>
             </View>
-          </View>
-        ))}
+          );
+        })}
       </View>
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>{t('reports.byCategory')}</Text>
+        <View style={styles.tableHeader}>
+          <Text style={[styles.colHeader, { flex: 1 }]}>{t('common.category').toUpperCase()}</Text>
+          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.total').toUpperCase()}</Text>
+        </View>
         {byCategory.length === 0 ? <Text style={styles.muted}>{t('reports.noData')}</Text> : byCategory.map((c) => (
           <View key={c.category} style={styles.rowSimple}>
-            <Text style={[styles.body, { flex: 1 }]}>{t(`categories.${c.category}`, { defaultValue: c.category })}</Text>
-            <Text style={styles.mono}>{formatMinor(c.totalBaseMinor, group.baseCurrency, locale)}</Text>
+            <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>{t(`categories.${c.category}`, { defaultValue: c.category })}</Text>
+            <Text style={[styles.mono, styles.colRight, { flex: 1 }]}>{formatMinor(c.totalBaseMinor, group.baseCurrency, locale)}</Text>
           </View>
         ))}
       </View>
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>{t('reports.byDay')}</Text>
+        <View style={styles.tableHeader}>
+          <Text style={[styles.colHeader, { flex: 1 }]}>{t('common.date').toUpperCase()}</Text>
+          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.total').toUpperCase()}</Text>
+        </View>
         {byDay.length === 0 ? <Text style={styles.muted}>{t('reports.noData')}</Text> : byDay.map((d) => (
           <View key={d.date} style={styles.rowSimple}>
-            <Text style={[styles.body, { flex: 1 }]}>{d.date}</Text>
-            <Text style={styles.mono}>{formatMinor(d.totalBaseMinor, group.baseCurrency, locale)}</Text>
+            <Text style={[styles.mono, { flex: 1 }]}>{d.date}</Text>
+            <Text style={[styles.mono, styles.colRight, { flex: 1 }]}>{formatMinor(d.totalBaseMinor, group.baseCurrency, locale)}</Text>
           </View>
         ))}
       </View>
@@ -200,6 +226,7 @@ export default function ReportsScreen() {
         </Pressable>
         {message ? <Text style={styles.muted}>{message}</Text> : null}
       </View>
+          <View testID="screen-content-end" />
     </ScrollView>
   );
 }
@@ -213,6 +240,13 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     card: { backgroundColor: colors.ticket, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 16, gap: 10 },
     sectionLabel: { fontFamily: font.mono, fontSize: 12, color: colors.inkSecondary, textTransform: 'uppercase', letterSpacing: 1 },
     total: { fontFamily: font.mono, fontSize: 28, color: colors.ink },
+    tableHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4, paddingBottom: 2 },
+    colHeader: { fontFamily: font.mono, fontSize: 10, color: colors.inkSecondary, letterSpacing: 0.8, flex: 1 },
+    colRight: { textAlign: 'right' },
+    colValue: { fontFamily: font.mono, fontSize: 12, color: colors.ink, flex: 1 },
+    personRow: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline, gap: 8 },
+    personTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    colsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     row: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline, gap: 4 },
     rowSimple: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.hairline, gap: 8 },
     body: { fontFamily: font.body, fontSize: 15, color: colors.ink },

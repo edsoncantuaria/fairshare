@@ -40,7 +40,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[styles.container, { paddingTop: 32 }]}>
         <Text style={styles.brand}>{t('app.name')}</Text>
         <Text style={styles.tagline}>{t('app.tagline')}</Text>
 

@@ -26,8 +26,9 @@ export function Ticket({ children, stub, style, testID }: Props) {
       <View style={styles.body}>{children}</View>
       {stub ? (
         <>
-          <View style={styles.perforationRow}>
+          <View style={styles.perforationRow} testID="ticket-perforation">
             <View
+              testID="ticket-notch-left"
               style={[
                 styles.notch,
                 {
@@ -41,8 +42,9 @@ export function Ticket({ children, stub, style, testID }: Props) {
                 },
               ]}
             />
-            <View style={[styles.dashLine, { borderColor: colors.border }]} />
+            <View style={[styles.dashLine, { borderColor: colors.border }]} testID="ticket-dash" />
             <View
+              testID="ticket-notch-right"
               style={[
                 styles.notch,
                 {

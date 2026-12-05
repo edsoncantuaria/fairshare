@@ -170,8 +170,8 @@ export default function AddExpenseScreen() {
   };
 
   return (
-    <ScrollView style={styles.safe} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>{existing ? t('expense.editTitle') : t('expense.new')}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={styles.safe} contentContainerStyle={[styles.container, { paddingTop: 32 }]} keyboardShouldPersistTaps="handled">
+      <Text style={styles.title} testID="screen-content-start">{existing ? t('expense.editTitle') : t('expense.new')}</Text>
 
       <Text style={styles.label}>{t('expense.description')}</Text>
       <TextInput accessibilityLabel={t('expense.description')} style={styles.input} value={description} onChangeText={setDescription}
@@ -316,6 +316,7 @@ export default function AddExpenseScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel={t('common.save')} onPress={() => { void onSave(); }} style={styles.primaryButton}>
         <Text style={styles.primaryButtonText}>{t('common.save').toUpperCase()}</Text>
       </Pressable>
+          <View testID="screen-content-end" />
     </ScrollView>
   );
 }

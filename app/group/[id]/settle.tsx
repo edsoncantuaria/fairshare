@@ -8,6 +8,7 @@ import { computeBalances } from '../../../src/domain/balances';
 import { computeSettlements } from '../../../src/domain/settle';
 import { formatMinor } from '../../../src/domain/currencies';
 import { createId, nowIso, todayDate } from '../../../src/domain/id';
+import { Ticket } from '../../../src/components/Ticket';
 
 export default function SettleScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
@@ -47,18 +48,22 @@ export default function SettleScreen() {
   };
 
   return (
-    <ScrollView style={styles.safe} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{t('settle.title')}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={styles.safe} contentContainerStyle={[styles.container, { paddingTop: 32 }]}>
+      <Text style={styles.title} testID="screen-content-start">{t('settle.title')}</Text>
 
-      <View style={styles.card}>
+      <View style={styles.sectionHeader}>
         <Text style={styles.sectionLabel}>{t('settle.suggested')}</Text>
-        {suggestions.length === 0 ? (
+      </View>
+      {suggestions.length === 0 ? (
+        <Ticket>
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>{t('settle.noTransfers')}</Text>
             <Text style={styles.muted}>{t('settle.noTransfersHint')}</Text>
           </View>
-        ) : suggestions.map((tr, i) => (
-          <View key={`${tr.fromMemberId}-${tr.toMemberId}-${i}`} style={styles.row}>
+        </Ticket>
+      ) : suggestions.map((tr, i) => (
+        <Ticket key={`${tr.fromMemberId}-${tr.toMemberId}-${i}`} testID={`suggested-transfer-${i}`}>
+          <View style={styles.row}>
             <View style={{ flex: 1 }}>
               <Text style={styles.body}>{nameOf(tr.fromMemberId)} <Text style={styles.muted}>{t('settle.to')}</Text> {nameOf(tr.toMemberId)}</Text>
               <Text style={styles.amount}>{formatMinor(tr.amountMinor, group.baseCurrency, locale)}</Text>
@@ -68,14 +73,16 @@ export default function SettleScreen() {
               <Text style={styles.primarySmallText}>{t('settle.markPaid').toUpperCase()}</Text>
             </Pressable>
           </View>
-        ))}
-      </View>
+        </Ticket>
+      ))}
 
-      <View style={styles.card}>
+      <View style={styles.sectionHeader}>
         <Text style={styles.sectionLabel}>{t('settle.recorded')}</Text>
-        {settlements.length === 0 ? <Text style={styles.muted}>{t('settle.noRecorded')}</Text> :
-          settlements.map((s) => (
-            <View key={s.id} style={styles.row}>
+      </View>
+      {settlements.length === 0 ? <Text style={styles.muted}>{t('settle.noRecorded')}</Text> :
+        settlements.map((s) => (
+          <Ticket key={s.id} testID={`recorded-payment-${s.id}`}>
+            <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.body}>{nameOf(s.fromMemberId)} <Text style={styles.muted}>{t('settle.to')}</Text> {nameOf(s.toMemberId)}</Text>
                 <Text style={styles.muted}>{formatMinor(s.amountMinor, s.currency, locale)} · {s.date}</Text>
@@ -85,8 +92,8 @@ export default function SettleScreen() {
                 <Text style={styles.dangerSmallText}>{t('common.delete').toUpperCase()}</Text>
               </Pressable>
             </View>
-          ))}
-      </View>
+          </Ticket>
+        ))}
 
       <Modal visible={!!confirmDelete} transparent animationType="none" onRequestClose={() => setConfirmDelete(null)}>
         <View style={styles.modalOverlay}>
@@ -104,6 +111,7 @@ export default function SettleScreen() {
           </View>
         </View>
       </Modal>
+          <View testID="screen-content-end" />
     </ScrollView>
   );
 }
@@ -116,7 +124,8 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     title: { fontFamily: font.display, fontSize: 32, color: colors.ink },
     card: { backgroundColor: colors.ticket, borderColor: colors.border, borderWidth: 1, borderRadius: 8, padding: 16, gap: 10 },
     sectionLabel: { fontFamily: font.mono, fontSize: 12, color: colors.inkSecondary, textTransform: 'uppercase', letterSpacing: 1 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.hairline },
+    sectionHeader: { marginTop: 6 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
     body: { fontFamily: font.body, fontSize: 16, color: colors.ink },
     muted: { fontFamily: font.body, fontSize: 14, color: colors.inkSecondary },
     amount: { fontFamily: font.mono, fontSize: 16, color: colors.ink, marginTop: 2 },

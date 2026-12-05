@@ -103,8 +103,8 @@ export default function GroupSettingsScreen() {
   };
 
   return (
-    <ScrollView style={styles.safe} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{t('settings.title')}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={styles.safe} contentContainerStyle={[styles.container, { paddingTop: 32 }]}>
+      <Text style={styles.title} testID="screen-content-start">{t('settings.title')}</Text>
 
       <View style={styles.card}>
         <Text style={styles.sectionLabel}>{t('settings.language')}</Text>
@@ -230,6 +230,7 @@ export default function GroupSettingsScreen() {
           </View>
         </View>
       </Modal>
+          <View testID="screen-content-end" />
     </ScrollView>
   );
 }
