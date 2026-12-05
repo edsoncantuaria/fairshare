@@ -84,7 +84,11 @@
     "summary": "Summary",
     "archive": "Archive",
     "emptyGroups": "No groups yet",
-    "emptyGroupsHint": "Create a group for your trip or shared home."
+    "emptyGroupsHint": "Create a group for your trip or shared home.",
+    "expenseCount_one": "{{count}} expense",
+    "expenseCount_other": "{{count}} expenses",
+    "expenseCount": "{{count}} expense",
+    "expenseCount_plural": "{{count}} expenses"
   },
   "expense": {
     "title": "Expense",

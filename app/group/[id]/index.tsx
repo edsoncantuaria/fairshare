@@ -43,15 +43,15 @@ export default function GroupScreen() {
   };
 
   return (
-    <ScrollView style={styles.safe} contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{group.name}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={styles.safe} contentContainerStyle={[styles.container, { paddingTop: 32 }]}>
+      <Text style={styles.title} testID="screen-content-start">{group.name}</Text>
       <Text style={styles.sub}>{group.members.length} {t('common.members').toLowerCase()} · {group.baseCurrency}</Text>
 
       <Ticket>
         <Text style={styles.sectionLabel}>{t('group.total')}</Text>
         <Text style={styles.heroAmount} accessibilityRole="text">{formatMinor(total, group.baseCurrency, locale)}</Text>
         <View style={styles.totalMeta}>
-          <Text style={styles.metaMono}>{expenses.length} {t('nav.add').toLowerCase()} · {group.baseCurrency}</Text>
+          <Text style={styles.metaMono}>{t('group.expenseCount', { count: expenses.length })} · {group.baseCurrency}</Text>
         </View>
       </Ticket>
 
@@ -153,6 +153,7 @@ export default function GroupScreen() {
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => { void confirmDeleteExpense(); }}
       />
+          <View testID="screen-content-end" />
     </ScrollView>
   );
 }

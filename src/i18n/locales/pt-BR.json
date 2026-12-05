@@ -84,7 +84,11 @@
     "summary": "Resumo",
     "archive": "Arquivar",
     "emptyGroups": "Nenhum grupo ainda",
-    "emptyGroupsHint": "Crie um grupo para a viagem ou para a casa compartilhada."
+    "emptyGroupsHint": "Crie um grupo para a viagem ou para a casa compartilhada.",
+    "expenseCount_one": "{{count}} gasto",
+    "expenseCount_other": "{{count}} gastos",
+    "expenseCount": "{{count}} gasto",
+    "expenseCount_plural": "{{count}} gastos"
   },
   "expense": {
     "title": "Gasto",
