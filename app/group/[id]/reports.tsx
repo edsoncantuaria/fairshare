@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../src/theme/ThemeContext';
@@ -14,7 +15,10 @@ import {
 import { computeBalances } from '../../../src/domain/balances';
 import { computeSettlements } from '../../../src/domain/settle';
 import { convertToBaseMinor } from '../../../src/domain/money';
-import { Stamp } from '../../../src/components/Stamp';
+import { exportNotebook, serializeNotebook } from '../../../src/domain/exportImport';
+import { nowIso } from '../../../src/domain/id';
+import { AvatarTag } from '../../../src/components/AvatarTag';
+import { RouteBadge } from '../../../src/components/RouteBadge';
 
 function escapeCsv(value: string): string {
   if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
@@ -30,11 +34,13 @@ export default function ReportsScreen() {
   const expenses = useMemo(() => expensesByGroup[id ?? ''] ?? [], [expensesByGroup, id]);
   const settlements = useMemo(() => settlementsByGroup[id ?? ''] ?? [], [settlementsByGroup, id]);
   const rates = useMemo(() => ratesByGroup[id ?? ''] ?? {}, [ratesByGroup, id]);
+  const [section, setSection] = useState<'person' | 'category' | 'day'>('person');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (id) void loadGroup(id);
   }, [id, loadGroup]);
+
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const locale = i18n.language;
 
@@ -55,12 +61,15 @@ export default function ReportsScreen() {
     [group, expenses, rates],
   );
 
-  if (!group)
+  if (!group) {
     return (
-      <View style={styles.safe}>
-        <Text style={styles.muted}>{t('errors.notFound')}</Text>
-      </View>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.container}>
+          <Text style={styles.muted}>{t('errors.notFound')}</Text>
+        </View>
+      </SafeAreaView>
     );
+  }
 
   const buildSummary = () => {
     const lines: string[] = [];
@@ -157,283 +166,413 @@ export default function ReportsScreen() {
     setMessage(t('importExport.csvExported'));
   };
 
+  const onExportJson = async () => {
+    const nb = exportNotebook(group, expenses, settlements, rates, nowIso());
+    const json = serializeNotebook(nb);
+    const filename = `fairshare-${group.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
+    if (Platform.OS === 'web') {
+      downloadWeb(json, filename, 'application/json');
+      setMessage(t('importExport.exported'));
+      return;
+    }
+    const { File, Paths } = await import('expo-file-system');
+    const { shareAsync } = await import('expo-sharing');
+    const file = new File(Paths.cache, filename);
+    file.write(json);
+    await shareAsync(file.uri, { mimeType: 'application/json' });
+    setMessage(t('importExport.exported'));
+  };
+
   const onCopySummary = async () => {
     const text = buildSummary();
-    if (Platform.OS === 'web') {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       await navigator.clipboard.writeText(text);
       setMessage(t('importExport.summaryCopied'));
       return;
     }
-    const { shareAsync } = await import('expo-sharing');
-    const { File, Paths } = await import('expo-file-system');
-    const file = new File(Paths.cache, `fairshare-${group.id}-summary.txt`);
-    file.write(text);
-    await shareAsync(file.uri, { mimeType: 'text/plain' });
+    const Clipboard = await import('expo-clipboard');
+    await Clipboard.setStringAsync(text);
     setMessage(t('importExport.summaryCopied'));
   };
 
-  const onExportPdf = async () => {
-    const summary = buildSummary();
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${group.name}</title>
-      <style>body{font-family:Georgia,serif;padding:32px;color:#1F1A17;background:#FAF6F0;max-width:720px;margin:0 auto}
-      h1{font-size:32px;margin-bottom:8px} pre{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px;line-height:1.6}
-      .meta{color:#5E554C;font-family:ui-monospace,monospace;font-size:12px;text-transform:uppercase;letter-spacing:1px}</style></head>
-      <body><p class="meta">FAIRSHARE</p><h1>${group.name}</h1><pre>${summary.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre></body></html>`;
-    if (Platform.OS === 'web') {
-      const w = window.open('', '_blank');
-      if (w) {
-        w.document.write(html);
-        w.document.close();
-        w.focus();
-        w.print();
-      }
-      setMessage(t('importExport.pdfExported'));
-      return;
-    }
-    const Print = await import('expo-print');
-    const { uri } = await Print.printToFileAsync({ html });
-    const { shareAsync } = await import('expo-sharing');
-    await shareAsync(uri, { mimeType: 'application/pdf' });
-    setMessage(t('importExport.pdfExported'));
-  };
+  const maxDayMinor = Math.max(1, ...byDay.map((d) => d.totalBaseMinor));
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.safe}
-      contentContainerStyle={[styles.container, { paddingTop: 32 }]}
-    >
-      <Text style={styles.title} testID="screen-content-start">
-        {t('reports.title')}
-      </Text>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{t('reports.total')}</Text>
-        <Text style={styles.total}>{formatMinor(total, group.baseCurrency, locale)}</Text>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{t('reports.byPerson')}</Text>
-        <View style={styles.tableHeader}>
-          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.paid').toUpperCase()}</Text>
-          <Text style={[styles.colHeader, styles.colRight]}>
-            {t('reports.consumed').toUpperCase()}
-          </Text>
-          <Text style={[styles.colHeader, styles.colRight]}>{t('reports.net').toUpperCase()}</Text>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.safe}
+        contentContainerStyle={styles.container}
+      >
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.eyebrow}>
+              {t('reports.eyebrow')} · {group.name}
+            </Text>
+            <Text style={styles.title} testID="screen-content-start">
+              {t('reports.headline')}
+            </Text>
+          </View>
+          <RouteBadge
+            label={t('group.expenseCount', { count: expenses.length })}
+            tone="neutral"
+            showPrefix={false}
+          />
         </View>
-        {byPerson.map((p) => {
-          const tone = p.netBaseMinor > 0 ? 'receive' : p.netBaseMinor < 0 ? 'owe' : 'settled';
-          const stampLabel =
-            p.netBaseMinor > 0
-              ? t('group.receives')
-              : p.netBaseMinor < 0
-                ? t('group.owes')
-                : t('group.settled');
-          const balColor =
-            p.netBaseMinor > 0
-              ? theme.colors.receiveText
-              : p.netBaseMinor < 0
-                ? theme.colors.oweText
-                : theme.colors.inkSecondary;
-          return (
-            <View key={p.memberId} style={styles.personRow}>
-              <View style={styles.personTop}>
-                <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>
-                  {p.name}
-                </Text>
-                <Stamp
-                  label={stampLabel}
-                  tone={tone as 'receive' | 'owe' | 'settled'}
-                  rotate={tone === 'settled'}
-                />
-              </View>
-              <View style={styles.colsRow}>
-                <Text
-                  style={[styles.colValue, styles.colRight]}
-                  accessibilityLabel={`${p.name} ${t('reports.paid')} ${formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}`}
-                >
-                  {formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}
-                </Text>
-                <Text
-                  style={[styles.colValue, styles.colRight]}
-                  accessibilityLabel={`${p.name} ${t('reports.consumed')} ${formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}`}
-                >
-                  {formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}
-                </Text>
-                <Text
-                  style={[styles.colValue, styles.colRight, { color: balColor }]}
-                  accessibilityLabel={`${p.name} ${t('reports.net')} ${formatMinor(p.netBaseMinor, group.baseCurrency, locale)}`}
-                >
-                  {formatMinor(p.netBaseMinor, group.baseCurrency, locale)}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{t('reports.byCategory')}</Text>
-        <View style={styles.tableHeader}>
-          <Text style={[styles.colHeader, { flex: 1 }]}>{t('common.category').toUpperCase()}</Text>
-          <Text style={[styles.colHeader, styles.colRight]}>
-            {t('reports.total').toUpperCase()}
+        <View style={styles.heroCard}>
+          <View style={styles.heroAccentBar} />
+          <View style={styles.heroTop}>
+            <Text style={styles.sectionLabel}>{t('reports.total')}</Text>
+            {group.startDate ? (
+              <Text style={styles.metaMono}>
+                {group.endDate ? `${group.startDate} – ${group.endDate}` : group.startDate}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={styles.heroAmount}>{formatMinor(total, group.baseCurrency, locale)}</Text>
+          <Text style={styles.muted}>
+            {t('route.peopleCount', { count: group.members.length })} · {group.baseCurrency}
           </Text>
         </View>
-        {byCategory.length === 0 ? (
-          <Text style={styles.muted}>{t('reports.noData')}</Text>
-        ) : (
-          byCategory.map((c) => (
-            <View key={c.category} style={styles.rowSimple}>
-              <Text style={[styles.body, { flex: 1 }]} numberOfLines={1}>
-                {t(`categories.${c.category}`, { defaultValue: c.category })}
-              </Text>
-              <Text style={[styles.mono, styles.colRight, { flex: 1 }]}>
-                {formatMinor(c.totalBaseMinor, group.baseCurrency, locale)}
-              </Text>
-            </View>
-          ))
-        )}
-      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{t('reports.byDay')}</Text>
-        <View style={styles.tableHeader}>
-          <Text style={[styles.colHeader, { flex: 1 }]}>{t('common.date').toUpperCase()}</Text>
-          <Text style={[styles.colHeader, styles.colRight]}>
-            {t('reports.total').toUpperCase()}
-          </Text>
+        <View style={styles.segmentedTrack}>
+          {(
+            [
+              ['person', t('reports.byPerson')],
+              ['category', t('reports.byCategory')],
+              ['day', t('reports.byDay')],
+            ] as const
+          ).map(([key, label]) => {
+            const active = section === key;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: active }}
+                onPress={() => setSection(key)}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+              >
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-        {byDay.length === 0 ? (
-          <Text style={styles.muted}>{t('reports.noData')}</Text>
-        ) : (
-          byDay.map((d) => (
-            <View key={d.date} style={styles.rowSimple}>
-              <Text style={[styles.mono, { flex: 1 }]}>{d.date}</Text>
-              <Text style={[styles.mono, styles.colRight, { flex: 1 }]}>
-                {formatMinor(d.totalBaseMinor, group.baseCurrency, locale)}
-              </Text>
-            </View>
-          ))
-        )}
-      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionLabel}>{t('importExport.title')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('reports.exportCsv')}
-          onPress={() => {
-            void onExportCsv();
-          }}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.secondaryButtonText}>{t('reports.exportCsv').toUpperCase()}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('reports.exportText')}
-          onPress={() => {
-            void onCopySummary();
-          }}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.secondaryButtonText}>{t('reports.exportText').toUpperCase()}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('reports.exportPdf')}
-          onPress={() => {
-            void onExportPdf();
-          }}
-          style={styles.secondaryButton}
-        >
-          <Text style={styles.secondaryButtonText}>{t('reports.exportPdf').toUpperCase()}</Text>
-        </Pressable>
-        {message ? <Text style={styles.muted}>{message}</Text> : null}
-      </View>
-      <View testID="screen-content-end" style={{ height: 1 }} />
-    </ScrollView>
+        {section === 'person' ? (
+          <View style={styles.stack}>
+            {byPerson.map((p) => {
+              const member = group.members.find((m) => m.id === p.memberId);
+              const tone = p.netBaseMinor > 0 ? 'receive' : p.netBaseMinor < 0 ? 'owe' : 'settled';
+              const badgeLabel =
+                p.netBaseMinor > 0
+                  ? t('group.receives')
+                  : p.netBaseMinor < 0
+                    ? t('group.owes')
+                    : t('group.settled');
+              const balColor =
+                p.netBaseMinor > 0
+                  ? theme.colors.receiveText
+                  : p.netBaseMinor < 0
+                    ? theme.colors.oweText
+                    : theme.colors.muted;
+              return (
+                <View key={p.memberId} style={styles.card}>
+                  <View style={styles.personTop}>
+                    <AvatarTag
+                      name={p.name}
+                      color={member?.color ?? theme.colors.accent}
+                      size={32}
+                      showName
+                    />
+                    <RouteBadge label={badgeLabel} tone={tone} />
+                  </View>
+                  <View style={styles.colsRow}>
+                    <View style={styles.colCell}>
+                      <Text style={styles.colLabel}>{t('reports.paid')}</Text>
+                      <Text style={styles.colValue}>
+                        {formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}
+                      </Text>
+                    </View>
+                    <View style={styles.colCell}>
+                      <Text style={styles.colLabel}>{t('reports.consumed')}</Text>
+                      <Text style={styles.colValue}>
+                        {formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}
+                      </Text>
+                    </View>
+                    <View style={[styles.colCell, { alignItems: 'flex-end' }]}>
+                      <Text style={styles.colLabel}>{t('reports.net')}</Text>
+                      <Text style={[styles.colValue, { color: balColor }]}>
+                        {formatMinor(p.netBaseMinor, group.baseCurrency, locale)}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+            {settlements.length > 0 ? (
+              <Text style={styles.muted}>{t('reports.afterSettlementsNote')}</Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {section === 'category' ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>{t('reports.byCategory')}</Text>
+            {byCategory.length === 0 ? (
+              <Text style={styles.muted}>{t('reports.noData')}</Text>
+            ) : (
+              byCategory.map((c, idx) => {
+                const pct = total > 0 ? Math.round((c.totalBaseMinor / total) * 1000) / 10 : 0;
+                return (
+                  <View key={c.category} style={[styles.barItem, idx > 0 && styles.rowBorder]}>
+                    <View style={styles.barHeader}>
+                      <Text style={styles.bodyBold}>
+                        {t(`categories.${c.category}`, { defaultValue: c.category })}
+                      </Text>
+                      <Text style={styles.mono}>
+                        {formatMinor(c.totalBaseMinor, group.baseCurrency, locale)} ({pct}%)
+                      </Text>
+                    </View>
+                    <View style={styles.barTrack}>
+                      <View
+                        style={[styles.barFill, { width: `${Math.min(100, Math.max(4, pct))}%` }]}
+                      />
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+        ) : null}
+
+        {section === 'day' ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionLabel}>{t('reports.byDay')}</Text>
+            {byDay.length === 0 ? (
+              <Text style={styles.muted}>{t('reports.noData')}</Text>
+            ) : (
+              byDay.map((d, idx) => {
+                const widthPct = Math.round((d.totalBaseMinor / maxDayMinor) * 100);
+                return (
+                  <View key={d.date} style={[styles.barItem, idx > 0 && styles.rowBorder]}>
+                    <View style={styles.barHeader}>
+                      <Text style={styles.mono}>{d.date}</Text>
+                      <Text style={styles.mono}>
+                        {formatMinor(d.totalBaseMinor, group.baseCurrency, locale)}
+                      </Text>
+                    </View>
+                    <View style={styles.barTrack}>
+                      <View
+                        style={[
+                          styles.barFill,
+                          { width: `${Math.min(100, Math.max(4, widthPct))}%` },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                );
+              })
+            )}
+          </View>
+        ) : null}
+
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>{t('reports.exportNotebook')}</Text>
+          <View style={styles.exportRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('reports.exportCsv')}
+              onPress={() => {
+                void onExportCsv();
+              }}
+              style={[styles.secondaryButton, { flex: 1 }]}
+            >
+              <Text style={styles.secondaryButtonText}>{t('reports.exportCsv')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('reports.exportJson')}
+              onPress={() => {
+                void onExportJson();
+              }}
+              style={[styles.secondaryButton, { flex: 1 }]}
+            >
+              <Text style={styles.secondaryButtonText}>{t('reports.exportJson')}</Text>
+            </Pressable>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('reports.exportText')}
+            onPress={() => {
+              void onCopySummary();
+            }}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonText}>{t('reports.exportText')}</Text>
+          </Pressable>
+          {message ? <Text style={styles.muted}>{message}</Text> : null}
+        </View>
+        <View testID="screen-content-end" style={{ height: 1 }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
   const { colors, font } = theme;
   return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: colors.paper },
+    safe: { flex: 1, backgroundColor: colors.bg },
     container: {
       padding: 20,
-      gap: 16,
-      maxWidth: 560,
+      paddingTop: 16,
+      gap: 14,
+      maxWidth: 540,
       width: '100%',
       alignSelf: 'center',
       paddingBottom: 40,
     },
-    title: { fontFamily: font.display, fontSize: 32, color: colors.ink },
-    card: {
-      backgroundColor: colors.ticket,
-      borderColor: colors.border,
-      borderWidth: 1,
-      borderRadius: 8,
-      padding: 16,
+    stack: { gap: 12 },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       gap: 10,
     },
-    sectionLabel: {
-      fontFamily: font.mono,
-      fontSize: 12,
-      color: colors.inkSecondary,
+    eyebrow: {
+      fontFamily: font.monoSemiBold,
+      fontSize: 11,
+      color: colors.muted,
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
-    total: { fontFamily: font.mono, fontSize: 28, color: colors.ink },
-    tableHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
+    title: { fontFamily: font.display, fontSize: 26, color: colors.ink },
+    heroCard: {
+      backgroundColor: colors.surface,
+      borderColor: colors.line,
+      borderWidth: 1,
+      borderRadius: 20,
+      padding: 18,
       gap: 8,
-      paddingTop: 4,
-      paddingBottom: 2,
+      overflow: 'hidden',
     },
-    colHeader: {
-      fontFamily: font.mono,
-      fontSize: 10,
-      color: colors.inkSecondary,
-      letterSpacing: 0.8,
+    heroAccentBar: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 4,
+      backgroundColor: colors.accent,
+    },
+    heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    heroAmount: { fontFamily: font.display, fontSize: 36, color: colors.ink, letterSpacing: -1 },
+    metaMono: { fontFamily: font.mono, fontSize: 11, color: colors.muted },
+    segmentedTrack: {
+      flexDirection: 'row',
+      backgroundColor: colors.recess,
+      borderRadius: 14,
+      padding: 4,
+      gap: 4,
+    },
+    segmentBtn: {
       flex: 1,
+      minHeight: 40,
+      borderRadius: 11,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 6,
     },
-    colRight: { textAlign: 'right' },
-    colValue: { fontFamily: font.mono, fontSize: 12, color: colors.ink, flex: 1 },
-    personRow: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline, gap: 8 },
-    personTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    colsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    row: { paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.hairline, gap: 4 },
-    rowSimple: {
+    segmentBtnActive: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.line,
+    },
+    segmentText: { fontFamily: font.bodyMedium, fontSize: 13, color: colors.muted },
+    segmentTextActive: { fontFamily: font.bodyBold, color: colors.ink },
+    card: {
+      backgroundColor: colors.surface,
+      borderColor: colors.line,
+      borderWidth: 1,
+      borderRadius: 20,
+      padding: 16,
+      gap: 12,
+    },
+    sectionLabel: {
+      fontFamily: font.monoSemiBold,
+      fontSize: 11,
+      color: colors.muted,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    personTop: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 44,
-      paddingVertical: 8,
+      justifyContent: 'space-between',
+      gap: 10,
+    },
+    colsRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingTop: 10,
       borderTopWidth: 1,
-      borderTopColor: colors.hairline,
+      borderTopColor: colors.line,
+    },
+    colCell: { flex: 1, gap: 4 },
+    colLabel: {
+      fontFamily: font.monoSemiBold,
+      fontSize: 10,
+      color: colors.muted,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
+    },
+    colValue: { fontFamily: font.monoSemiBold, fontSize: 13, color: colors.ink },
+    barItem: { gap: 8, paddingVertical: 8 },
+    rowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
+    barHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
       gap: 8,
     },
-    body: { fontFamily: font.body, fontSize: 15, color: colors.ink },
-    mono: { fontFamily: font.mono, fontSize: 13, color: colors.ink },
-    muted: { fontFamily: font.body, fontSize: 14, color: colors.inkSecondary },
-    secondaryButton: {
+    barTrack: {
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: colors.recess,
+      overflow: 'hidden',
+    },
+    barFill: {
+      height: '100%',
+      borderRadius: 4,
+      backgroundColor: colors.accent,
+    },
+    bodyBold: { fontFamily: font.bodySemiBold, fontSize: 15, color: colors.ink },
+    mono: { fontFamily: font.monoSemiBold, fontSize: 13, color: colors.ink },
+    muted: { fontFamily: font.body, fontSize: 13, color: colors.muted },
+    exportRow: { flexDirection: 'row', gap: 10 },
+    primaryButton: {
       minHeight: 48,
       paddingVertical: 12,
-      paddingHorizontal: 16,
-      backgroundColor: 'transparent',
-      borderRadius: 4,
-      borderWidth: 1,
-      borderColor: colors.border,
+      paddingHorizontal: 18,
+      backgroundColor: colors.accent,
+      borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    secondaryButtonText: {
-      fontFamily: font.mono,
-      fontSize: 13,
-      color: colors.ink,
-      letterSpacing: 1,
+    primaryButtonText: { fontFamily: font.bodyBold, fontSize: 14, color: colors.onAccent },
+    secondaryButton: {
+      minHeight: 46,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.line,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
+    secondaryButtonText: { fontFamily: font.bodySemiBold, fontSize: 13, color: colors.ink },
   });
 }

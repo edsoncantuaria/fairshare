@@ -1,5 +1,4 @@
-import React from 'react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, TextInput, Modal, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
@@ -36,6 +35,7 @@ export function ImportExportCard({
   const { importNotebook } = useAppStore();
   const [importText, setImportText] = useState('');
   const [showImport, setShowImport] = useState(false);
+  const [importError, setImportError] = useState('');
 
   const doExportJson = async () => {
     const nb = exportNotebook(group, expenses, settlements, rates, nowIso());
@@ -60,12 +60,13 @@ export function ImportExportCard({
   };
 
   const doImportJson = async () => {
+    setImportError('');
     const parsed = parseNotebook(importText);
     if (!parsed.ok) {
+      setImportError(parsed.error);
       onMessage(parsed.error);
       return;
     }
-    // Merge into current group: keep current group identity but import expenses/settlements/rates
     const merged = mergeImported(parsed.notebook, expenses, settlements);
     const ratesList = Object.values(rates);
     const existingRateCurrencies = new Set(ratesList.map((r) => r.currency));
@@ -78,6 +79,7 @@ export function ImportExportCard({
     });
     setShowImport(false);
     setImportText('');
+    setImportError('');
     onMessage(t('importExport.imported'));
   };
 
@@ -93,19 +95,18 @@ export function ImportExportCard({
           }}
           style={styles.secondaryButton}
         >
-          <Text style={styles.secondaryButtonText}>
-            {t('importExport.exportJson').toUpperCase()}
-          </Text>
+          <Text style={styles.secondaryButtonText}>{t('importExport.exportJson')}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('importExport.importJson')}
-          onPress={() => setShowImport(true)}
+          onPress={() => {
+            setImportError('');
+            setShowImport(true);
+          }}
           style={styles.secondaryButton}
         >
-          <Text style={styles.secondaryButtonText}>
-            {t('importExport.importJson').toUpperCase()}
-          </Text>
+          <Text style={styles.secondaryButtonText}>{t('importExport.importJson')}</Text>
         </Pressable>
         {message ? <Text style={styles.muted}>{message}</Text> : null}
       </View>
@@ -121,13 +122,18 @@ export function ImportExportCard({
             <Text style={styles.modalTitle}>{t('importExport.importJson')}</Text>
             <TextInput
               accessibilityLabel={t('importExport.importJson')}
-              style={[styles.input, { minHeight: 120 }]}
+              style={[styles.input, { minHeight: 120, textAlignVertical: 'top' }]}
               value={importText}
               onChangeText={setImportText}
               multiline
               placeholder="{}"
-              placeholderTextColor={theme.colors.inkSecondary}
+              placeholderTextColor={theme.colors.muted}
             />
+            {importError ? (
+              <Text style={{ color: theme.colors.oweText, fontFamily: theme.font.bodySemiBold }}>
+                {importError}
+              </Text>
+            ) : null}
             <View style={styles.modalActions}>
               <Pressable
                 accessibilityRole="button"
@@ -135,7 +141,7 @@ export function ImportExportCard({
                 onPress={() => setShowImport(false)}
                 style={styles.secondaryButton}
               >
-                <Text style={styles.secondaryButtonText}>{t('common.cancel').toUpperCase()}</Text>
+                <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -145,7 +151,7 @@ export function ImportExportCard({
                 }}
                 style={styles.primaryButton}
               >
-                <Text style={styles.primaryButtonText}>{t('common.import').toUpperCase()}</Text>
+                <Text style={styles.primaryButtonText}>{t('common.import')}</Text>
               </Pressable>
             </View>
           </View>

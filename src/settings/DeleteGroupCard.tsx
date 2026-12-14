@@ -1,13 +1,21 @@
-import React from 'react';
-import { useState } from 'react';
-import { View, Text, Pressable, Modal } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
+import { ConfirmModal } from '../components/ConfirmModal';
 import type { Group } from '../domain/types';
 import type { SettingsStyles } from './styles';
 
-export function DeleteGroupCard({ group, styles }: { group: Group; styles: SettingsStyles }) {
+export function DeleteGroupCard({
+  group,
+  expenseCount,
+  styles,
+}: {
+  group: Group;
+  expenseCount: number;
+  styles: SettingsStyles;
+}) {
   const { t } = useTranslation();
   const { deleteGroup } = useAppStore();
   const router = useRouter();
@@ -15,53 +23,37 @@ export function DeleteGroupCard({ group, styles }: { group: Group; styles: Setti
 
   return (
     <>
-      <View style={styles.card}>
+      <View style={styles.dangerCard}>
         <Text style={styles.sectionLabel}>{t('group.deleteTitle')}</Text>
+        <Text style={styles.muted}>
+          {t('settings.deleteTripHint', { name: group.name, count: expenseCount })}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('group.deleteTitle')}
           onPress={() => setConfirmDeleteGroup(true)}
           style={styles.dangerButton}
         >
-          <Text style={styles.dangerButtonText}>{t('group.deleteTitle').toUpperCase()}</Text>
+          <Text style={styles.dangerButtonText}>{t('group.deleteTitle')}</Text>
         </Pressable>
       </View>
 
-      <Modal
+      <ConfirmModal
         visible={confirmDeleteGroup}
-        transparent
-        animationType="none"
-        onRequestClose={() => setConfirmDeleteGroup(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t('group.deleteTitle')}</Text>
-            <Text style={styles.body}>{t('group.deleteMessage')}</Text>
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.cancel')}
-                onPress={() => setConfirmDeleteGroup(false)}
-                style={styles.secondaryButton}
-              >
-                <Text style={styles.secondaryButtonText}>{t('common.cancel').toUpperCase()}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.delete')}
-                onPress={() => {
-                  void deleteGroup(group.id);
-                  setConfirmDeleteGroup(false);
-                  router.replace('/');
-                }}
-                style={styles.dangerButton}
-              >
-                <Text style={styles.dangerButtonText}>{t('common.delete').toUpperCase()}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        title={t('group.deleteTitle')}
+        message={t('group.deleteMessage')}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        onCancel={() => setConfirmDeleteGroup(false)}
+        onConfirm={() => {
+          void (async () => {
+            await deleteGroup(group.id);
+            setConfirmDeleteGroup(false);
+            router.replace('/');
+          })();
+        }}
+      />
     </>
   );
 }

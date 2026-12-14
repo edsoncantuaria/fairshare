@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../../src/theme/ThemeContext';
@@ -26,46 +27,71 @@ export default function GroupSettingsScreen() {
   useEffect(() => {
     if (id) void loadGroup(id);
   }, [id, loadGroup]);
+
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  if (!group)
+
+  if (!group) {
     return (
-      <View style={styles.safe}>
-        <Text style={styles.muted}>{t('errors.notFound')}</Text>
-      </View>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.container}>
+          <Text style={styles.muted}>{t('errors.notFound')}</Text>
+        </View>
+      </SafeAreaView>
     );
+  }
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.safe}
-      contentContainerStyle={[styles.container, { paddingTop: 32 }]}
-    >
-      <Text style={styles.title} testID="screen-content-start">
-        {t('settings.title')}
-      </Text>
-      <LanguageCard styles={styles} />
-      <ThemeCard styles={styles} />
-      <MembersCard
-        group={group}
-        expenses={expenses}
-        settlements={settlements}
-        styles={styles}
-        theme={theme}
-        onMessage={setMessage}
-      />
-      <RatesCard group={group} rates={rates} styles={styles} theme={theme} onMessage={setMessage} />
-      <ImportExportCard
-        group={group}
-        expenses={expenses}
-        settlements={settlements}
-        rates={rates}
-        message={message}
-        styles={styles}
-        theme={theme}
-        onMessage={setMessage}
-      />
-      <DeleteGroupCard group={group} styles={styles} />
-      <View testID="screen-content-end" style={{ height: 1 }} />
-    </ScrollView>
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={styles.safe}
+        contentContainerStyle={styles.container}
+      >
+        <View>
+          <Text style={styles.eyebrow}>
+            {t('settings.eyebrow')} · {group.name}
+          </Text>
+          <Text style={styles.title} testID="screen-content-start">
+            {t('settings.title')}
+          </Text>
+        </View>
+
+        <ThemeCard styles={styles} theme={theme} />
+        <LanguageCard group={group} styles={styles} />
+        <RatesCard
+          group={group}
+          rates={rates}
+          styles={styles}
+          theme={theme}
+          onMessage={setMessage}
+        />
+        <MembersCard
+          group={group}
+          expenses={expenses}
+          settlements={settlements}
+          styles={styles}
+          theme={theme}
+          onMessage={setMessage}
+        />
+
+        <View style={styles.offlineCard}>
+          <Text style={styles.offlineTitle}>{t('settings.offlineTitle')}</Text>
+          <Text style={styles.offlineBody}>{t('settings.offlineBody')}</Text>
+        </View>
+
+        <ImportExportCard
+          group={group}
+          expenses={expenses}
+          settlements={settlements}
+          rates={rates}
+          message={message}
+          styles={styles}
+          theme={theme}
+          onMessage={setMessage}
+        />
+        <DeleteGroupCard group={group} expenseCount={expenses.length} styles={styles} />
+        <View testID="screen-content-end" style={{ height: 1 }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }

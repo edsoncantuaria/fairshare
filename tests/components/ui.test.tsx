@@ -2,64 +2,100 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Text, View, Pressable } from 'react-native';
 import { ThemeProvider, useTheme } from '../../src/theme/ThemeContext';
-import { Ticket } from '../../src/components/Ticket';
+import { RouteStopCard } from '../../src/components/RouteStopCard';
+import { RouteBadge } from '../../src/components/RouteBadge';
+import { NumericKeypad } from '../../src/components/NumericKeypad';
 import { darkTheme } from '../../src/theme/theme';
-import { Stamp } from '../../src/components/Stamp';
 import { AvatarTag } from '../../src/components/AvatarTag';
 import { ConfirmModal } from '../../src/components/ConfirmModal';
 import { ExpenseSplitPreview } from '../../src/components/ExpenseSplitPreview';
 import { LanguageSelector } from '../../src/components/LanguageSelector';
+import { formatMinor } from '../../src/domain/currencies';
+import { TabIcon, TAB_ICON_NAMES } from '../../src/components/TabIcons';
+import { computeSplit } from '../../src/domain/split';
 
 function renderWithTheme(ui: React.ReactElement) {
   return render(<ThemeProvider>{ui}</ThemeProvider>);
 }
 
-describe('Ticket', () => {
-  it('renders body and stub content', () => {
+describe('RouteStopCard', () => {
+  it('renders stop card with colored pin and content', () => {
     const { getByText, getByTestId } = renderWithTheme(
-      <Ticket testID="ticket" stub={<Text>Stub line</Text>}>
-        <Text>Body line</Text>
-      </Ticket>,
+      <RouteStopCard testID="stop" pinColor="#6D28D9">
+        <Text>Pousada</Text>
+      </RouteStopCard>,
     );
-    expect(getByTestId('ticket')).toBeTruthy();
-    expect(getByText('Body line')).toBeTruthy();
-    expect(getByText('Stub line')).toBeTruthy();
+    expect(getByTestId('stop')).toBeTruthy();
+    expect(getByTestId('route-stop-pin')).toBeTruthy();
+    expect(getByText('Pousada')).toBeTruthy();
   });
 
-  it('renders without stub', () => {
-    const { getByText, queryByText } = renderWithTheme(
-      <Ticket>
-        <Text>Only body</Text>
-      </Ticket>,
+  it('calls onPress when tapped', () => {
+    const onPress = jest.fn();
+    const { getByRole } = renderWithTheme(
+      <RouteStopCard pinColor="#059669" onPress={onPress} accessibilityLabel="Open stop">
+        <Text>Boat tour</Text>
+      </RouteStopCard>,
     );
-    expect(getByText('Only body')).toBeTruthy();
-    expect(queryByText('Stub line')).toBeNull();
+    fireEvent.press(getByRole('button', { name: 'Open stop' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('Stamp', () => {
-  it('renders uppercase label', () => {
-    const { getByText } = renderWithTheme(<Stamp label="recebe" tone="receive" />);
-    expect(getByText('RECEBE')).toBeTruthy();
+describe('RouteBadge', () => {
+  it('renders receive badge with arrow and uppercase label', () => {
+    const { getByText } = renderWithTheme(<RouteBadge label="recebe" tone="receive" />);
+    expect(getByText('↙ RECEBE')).toBeTruthy();
   });
 
-  it('renders settled stamp', () => {
-    const { getByText } = renderWithTheme(<Stamp label="quitado" tone="settled" rotate />);
-    expect(getByText('QUITADO')).toBeTruthy();
+  it('renders owe badge with arrow and uppercase label', () => {
+    const { getByText } = renderWithTheme(<RouteBadge label="deve" tone="owe" />);
+    expect(getByText('↗ DEVE')).toBeTruthy();
+  });
+
+  it('renders settled badge with checkmark', () => {
+    const { getByText } = renderWithTheme(<RouteBadge label="quite" tone="settled" />);
+    expect(getByText('✓ QUITE')).toBeTruthy();
+  });
+});
+
+describe('NumericKeypad', () => {
+  it('fires digit, decimal, and backspace callbacks', () => {
+    const onDigit = jest.fn();
+    const onDecimal = jest.fn();
+    const onBackspace = jest.fn();
+    const { getByLabelText } = renderWithTheme(
+      <NumericKeypad
+        decimalSeparator=","
+        allowDecimal
+        onDigit={onDigit}
+        onDecimal={onDecimal}
+        onBackspace={onBackspace}
+        backspaceLabel="Delete digit"
+      />,
+    );
+    fireEvent.press(getByLabelText('2'));
+    fireEvent.press(getByLabelText('5'));
+    fireEvent.press(getByLabelText(','));
+    fireEvent.press(getByLabelText('Delete digit'));
+    expect(onDigit).toHaveBeenCalledWith('2');
+    expect(onDigit).toHaveBeenCalledWith('5');
+    expect(onDecimal).toHaveBeenCalledTimes(1);
+    expect(onBackspace).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('AvatarTag', () => {
   it('renders initials and name', () => {
     const { getByText } = renderWithTheme(
-      <AvatarTag name="Ana Beatriz" color="#2E6F5E" showName />,
+      <AvatarTag name="Ana Beatriz" color="#6D28D9" showName />,
     );
     expect(getByText('AB')).toBeTruthy();
     expect(getByText('Ana Beatriz')).toBeTruthy();
   });
 
   it('renders single-name initials', () => {
-    const { getByText } = renderWithTheme(<AvatarTag name="Zoe" color="#2E6F5E" />);
+    const { getByText } = renderWithTheme(<AvatarTag name="Zoe" color="#0284C7" />);
     expect(getByText('ZO')).toBeTruthy();
   });
 });
@@ -93,8 +129,8 @@ describe('ExpenseSplitPreview', () => {
       <ExpenseSplitPreview
         title="Split preview"
         lines={[
-          { name: 'Alice', amount: '$10.00' },
-          { name: 'Bob', amount: '$10.00' },
+          { name: 'Alice', amount: '$10.00', color: '#6D28D9' },
+          { name: 'Bob', amount: '$10.00', color: '#0284C7' },
         ]}
         emptyLabel="None"
       />,
@@ -124,7 +160,7 @@ describe('LanguageSelector', () => {
   it('shows languages and reports selection', () => {
     const onChange = jest.fn();
     const { getByLabelText } = renderWithTheme(
-      <LanguageSelector value="en" onChange={onChange} label="Choose your language" />,
+      <LanguageSelector value="en" onChange={onChange} label="Language" />,
     );
     const pt = getByLabelText('PT-BR Português (Brasil)');
     fireEvent.press(pt);
@@ -133,22 +169,18 @@ describe('LanguageSelector', () => {
   });
 });
 
-import { formatMinor } from '../../src/domain/currencies';
-import { TabIcon, TAB_ICON_NAMES } from '../../src/components/TabIcons';
-import { computeSplit } from '../../src/domain/split';
-
 describe('Balance row composition', () => {
-  it('shows avatar, stamp and formatted amount', () => {
+  it('shows avatar, route badge and formatted amount', () => {
     const { getByText } = renderWithTheme(
       <View>
-        <AvatarTag name="Maria Silva" color="#C85A32" showName />
-        <Stamp label="deve" tone="owe" />
+        <AvatarTag name="Maria Silva" color="#D97706" showName />
+        <RouteBadge label="deve" tone="owe" />
         <Text>{formatMinor(-1250, 'USD', 'en-US')}</Text>
       </View>,
     );
     expect(getByText('MS')).toBeTruthy();
     expect(getByText('Maria Silva')).toBeTruthy();
-    expect(getByText('DEVE')).toBeTruthy();
+    expect(getByText('↗ DEVE')).toBeTruthy();
     expect(getByText(formatMinor(-1250, 'USD', 'en-US'))).toBeTruthy();
   });
 });
@@ -215,7 +247,6 @@ describe('Expense form preview', () => {
     const equal = formatMinor(1000, 'USD', 'en-US');
     expect(getAllByText(equal).length).toBeGreaterThan(0);
     fireEvent.press(getByLabelText('Set parts'));
-    // 30.00 split 2:1:1 => 15.00, 7.50, 7.50
     expect(getByText(formatMinor(1500, 'USD', 'en-US'))).toBeTruthy();
     expect(getAllByText(formatMinor(750, 'USD', 'en-US')).length).toBeGreaterThan(0);
     expect(queryAllByText(equal)).toHaveLength(0);
@@ -227,52 +258,46 @@ describe('TabIcon', () => {
     const { getByTestId } = renderWithTheme(
       <View>
         {TAB_ICON_NAMES.map((name) => (
-          <TabIcon key={name} name={name} color="#1F1A17" />
+          <TabIcon key={name} name={name} color="#6D28D9" />
         ))}
       </View>,
     );
     const ids = TAB_ICON_NAMES.map((name) => `tab-icon-${name}`);
     const nodes = ids.map((id) => getByTestId(id));
     expect(nodes).toHaveLength(5);
-    // all testIDs unique
     expect(new Set(ids).size).toBe(5);
-    // each icon renders a distinct element (different testID => different node)
     const unique = new Set(nodes.map((n) => n.props.testID));
     expect(unique.size).toBe(5);
   });
 });
 
-function DarkTicket() {
+function DarkStopCard() {
   const { setPreference } = useTheme();
   React.useEffect(() => {
     setPreference('dark');
   }, [setPreference]);
   return (
-    <Ticket testID="ticket" stub={<Text>Stub</Text>}>
+    <RouteStopCard testID="stop" pinColor="#A78BFA">
       <Text>Body</Text>
-    </Ticket>
+    </RouteStopCard>
   );
 }
 
-describe('Ticket notches', () => {
-  it('uses theme paper color for notches in dark mode', async () => {
-    const { getByTestId, findByTestId } = render(
+describe('RouteStopCard dark mode', () => {
+  it('uses dark surface fill inside pin ring in dark mode', async () => {
+    const { findByTestId } = render(
       <ThemeProvider>
-        <DarkTicket />
+        <DarkStopCard />
       </ThemeProvider>,
     );
-    const left = await findByTestId('ticket-notch-left');
-    const right = getByTestId('ticket-notch-right');
-    const leftStyles = Array.isArray(left.props.style) ? left.props.style : [left.props.style];
-    const rightStyles = Array.isArray(right.props.style) ? right.props.style : [right.props.style];
-    expect(leftStyles).toEqual(
+    const pin = await findByTestId('route-stop-pin');
+    const pinStyles = Array.isArray(pin.props.style) ? pin.props.style : [pin.props.style];
+    expect(pinStyles).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: darkTheme.colors.paper }),
-      ]),
-    );
-    expect(rightStyles).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ backgroundColor: darkTheme.colors.paper }),
+        expect.objectContaining({
+          backgroundColor: darkTheme.colors.surface,
+          borderColor: '#A78BFA',
+        }),
       ]),
     );
   });

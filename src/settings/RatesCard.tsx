@@ -1,9 +1,9 @@
-import React from 'react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, TextInput } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
 import { nowIso } from '../domain/id';
+import { formatMinor, getCurrency } from '../domain/currencies';
 import type { ExchangeRate, Group } from '../domain/types';
 import type { AppTheme, SettingsStyles } from './styles';
 
@@ -20,9 +20,10 @@ export function RatesCard({
   theme: AppTheme;
   onMessage: (message: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { saveRate, deleteRate } = useAppStore();
-  const [rateCurrency, setRateCurrency] = useState('USD');
+  const defaultOther = group.baseCurrency === 'USD' ? 'EUR' : 'USD';
+  const [rateCurrency, setRateCurrency] = useState(defaultOther);
   const [rateValue, setRateValue] = useState('');
 
   const saveRateAction = async () => {
@@ -31,14 +32,13 @@ export function RatesCard({
       onMessage(t('errors.invalidAmount'));
       return;
     }
-    // Store as rational: val = numerator/denominator. Convert decimal to rational.
     const str = rateValue.replace(',', '.').trim();
     const parts = str.split('.');
     const decimals = parts[1]?.length ?? 0;
     const denom = Math.pow(10, decimals);
     const numer = Math.round(val * denom);
     await saveRate(group.id, {
-      currency: rateCurrency,
+      currency: rateCurrency.trim().toUpperCase(),
       numerator: numer,
       denominator: denom,
       updatedAt: nowIso(),
@@ -47,15 +47,29 @@ export function RatesCard({
     onMessage('');
   };
 
+  // Live example: 40 units of rateCurrency converted to baseCurrency
+  const draftNum = Number(rateValue.replace(',', '.'));
+  const savedRate = rates[rateCurrency.trim().toUpperCase()];
+  const activeRate =
+    Number.isFinite(draftNum) && draftNum > 0
+      ? draftNum
+      : savedRate
+        ? savedRate.numerator / savedRate.denominator
+        : null;
+  const baseCur = getCurrency(group.baseCurrency);
+  const srcCur = getCurrency(rateCurrency.trim().toUpperCase() || 'USD');
+  const sampleSrcMinor = 40 * Math.pow(10, srcCur.decimals);
+  const sampleBaseMinor =
+    activeRate !== null ? Math.round(40 * activeRate * Math.pow(10, baseCur.decimals)) : null;
+
   return (
     <View style={styles.card}>
       <Text style={styles.sectionLabel}>{t('currencies.title')}</Text>
-      <Text style={styles.muted}>
-        {t('currencies.base')}: {group.baseCurrency}
-      </Text>
+      <Text style={styles.muted}>{t('currencies.rateHint')}</Text>
+
       {Object.values(rates).map((r) => (
         <View key={r.currency} style={styles.rowSimple}>
-          <Text style={[styles.body, { flex: 1 }]}>
+          <Text style={[styles.mono, { flex: 1 }]}>
             1 {r.currency} = {r.numerator / r.denominator} {group.baseCurrency}
           </Text>
           <Pressable
@@ -66,19 +80,20 @@ export function RatesCard({
             }}
             style={styles.dangerSmall}
           >
-            <Text style={styles.dangerSmallText}>{t('common.delete').toUpperCase()}</Text>
+            <Text style={styles.dangerSmallText}>{t('common.delete')}</Text>
           </Pressable>
         </View>
       ))}
+
       <Text style={styles.label}>{t('currencies.addRate')}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <TextInput
           accessibilityLabel={t('common.currency')}
-          style={[styles.input, { width: 90 }]}
+          style={[styles.input, { width: 84 }]}
           value={rateCurrency}
           onChangeText={setRateCurrency}
           placeholder="USD"
-          placeholderTextColor={theme.colors.inkSecondary}
+          placeholderTextColor={theme.colors.muted}
           autoCapitalize="characters"
         />
         <TextInput
@@ -86,11 +101,11 @@ export function RatesCard({
             currency: rateCurrency,
             base: group.baseCurrency,
           })}
-          style={[styles.input, { flex: 1, minWidth: 120 }]}
+          style={[styles.input, { flex: 1, minWidth: 110 }]}
           value={rateValue}
           onChangeText={setRateValue}
           placeholder={`1 ${rateCurrency} = ? ${group.baseCurrency}`}
-          placeholderTextColor={theme.colors.inkSecondary}
+          placeholderTextColor={theme.colors.muted}
           keyboardType="decimal-pad"
         />
         <Pressable
@@ -101,9 +116,20 @@ export function RatesCard({
           }}
           style={styles.primarySmall}
         >
-          <Text style={styles.primarySmallText}>{t('common.save').toUpperCase()}</Text>
+          <Text style={styles.primarySmallText}>{t('common.save')}</Text>
         </Pressable>
       </View>
+
+      {sampleBaseMinor !== null ? (
+        <View style={styles.exampleBox}>
+          <Text style={styles.exampleText}>
+            {t('currencies.rateExample', {
+              sample: formatMinor(sampleSrcMinor, srcCur.code, i18n.language),
+              converted: formatMinor(sampleBaseMinor, baseCur.code, i18n.language),
+            })}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

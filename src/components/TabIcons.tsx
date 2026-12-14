@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 
-export type IconName = 'group' | 'add' | 'settle' | 'reports' | 'settings';
+export type IconName = 'group' | 'settle' | 'add' | 'reports' | 'settings';
 
 interface Props {
   name: IconName;
@@ -10,9 +10,9 @@ interface Props {
   size?: number;
 }
 
-const STROKE = 1.75;
+const STROKE = 1.85;
 
-export function TabIcon({ name, color, size = 24 }: Props) {
+export function TabIcon({ name, color, size = 22 }: Props) {
   const base = {
     width: size,
     height: size,
@@ -21,85 +21,78 @@ export function TabIcon({ name, color, size = 24 }: Props) {
   };
   switch (name) {
     case 'group':
+      // Route / folded map icon
       return (
-        <View testID="tab-icon-group" accessibilityLabel="Group icon" style={base}>
-          <View
-            style={{
-              width: 16,
-              height: 20,
-              borderWidth: STROKE,
-              borderColor: color,
-              borderRadius: 2,
-              borderTopRightRadius: 6,
-            }}
-          >
+        <View testID="tab-icon-group" accessibilityLabel="Route icon" style={base}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
             <View
               style={{
-                marginTop: 7,
-                marginHorizontal: 3,
-                height: STROKE,
-                backgroundColor: color,
-                borderRadius: 1,
+                width: 5,
+                height: 15,
+                borderWidth: STROKE,
+                borderColor: color,
+                borderRadius: 2,
+                transform: [{ skewY: '-10deg' }],
               }}
             />
             <View
               style={{
-                marginTop: 3,
-                marginHorizontal: 3,
-                marginRight: 6,
-                height: STROKE,
-                backgroundColor: color,
-                borderRadius: 1,
+                width: 5,
+                height: 15,
+                borderWidth: STROKE,
+                borderColor: color,
+                borderRadius: 2,
+                transform: [{ skewY: '10deg' }],
+              }}
+            />
+            <View
+              style={{
+                width: 5,
+                height: 15,
+                borderWidth: STROKE,
+                borderColor: color,
+                borderRadius: 2,
+                transform: [{ skewY: '-10deg' }],
               }}
             />
           </View>
         </View>
       );
     case 'add':
+      // Plus icon for center violet FAB tab
       return (
         <View testID="tab-icon-add" accessibilityLabel="Add icon" style={base}>
           <View
             style={{
-              width: 20,
-              height: 20,
-              borderWidth: STROKE,
-              borderColor: color,
-              borderRadius: 4,
-              alignItems: 'center',
-              justifyContent: 'center',
+              position: 'absolute',
+              width: 14,
+              height: 2.2,
+              backgroundColor: color,
+              borderRadius: 2,
             }}
-          >
-            <View
-              style={{
-                position: 'absolute',
-                width: 10,
-                height: STROKE,
-                backgroundColor: color,
-                borderRadius: 1,
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                width: STROKE,
-                height: 10,
-                backgroundColor: color,
-                borderRadius: 1,
-              }}
-            />
-          </View>
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: 2.2,
+              height: 14,
+              backgroundColor: color,
+              borderRadius: 2,
+            }}
+          />
         </View>
       );
     case 'settle':
+      // Two opposing transfer arrows
       return (
         <View testID="tab-icon-settle" accessibilityLabel="Settle icon" style={base}>
-          <View style={{ width: 20, height: 20 }}>
+          <View style={{ width: 18, height: 18 }}>
             <View
               style={{
                 position: 'absolute',
                 top: 4,
                 left: 1,
-                width: 14,
+                width: 13,
                 height: STROKE,
                 backgroundColor: color,
                 borderRadius: 1,
@@ -123,7 +116,7 @@ export function TabIcon({ name, color, size = 24 }: Props) {
                 position: 'absolute',
                 bottom: 4,
                 right: 1,
-                width: 14,
+                width: 13,
                 height: STROKE,
                 backgroundColor: color,
                 borderRadius: 1,
@@ -152,7 +145,7 @@ export function TabIcon({ name, color, size = 24 }: Props) {
           accessibilityLabel="Reports icon"
           style={[base, { flexDirection: 'row', alignItems: 'flex-end', gap: 3, paddingBottom: 2 }]}
         >
-          {[10, 16, 12, 14].map((h, i) => (
+          {[9, 15, 11, 14].map((h, i) => (
             <View
               key={i}
               style={{ width: STROKE, height: h, backgroundColor: color, borderRadius: 1 }}
@@ -164,9 +157,9 @@ export function TabIcon({ name, color, size = 24 }: Props) {
       return (
         <View testID="tab-icon-settings" accessibilityLabel="Settings icon" style={base}>
           {[0, 1, 2].map((row) => {
-            const knobLeft = row === 0 ? 10 : row === 1 ? 5 : 12;
+            const knobLeft = row === 0 ? 10 : row === 1 ? 4 : 11;
             return (
-              <View key={row} style={{ width: 20, height: 6, justifyContent: 'center' }}>
+              <View key={row} style={{ width: 18, height: 6, justifyContent: 'center' }}>
                 <View style={{ height: STROKE, backgroundColor: color, borderRadius: 1 }} />
                 <View
                   style={{
@@ -188,4 +181,4 @@ export function TabIcon({ name, color, size = 24 }: Props) {
   }
 }
 
-export const TAB_ICON_NAMES: IconName[] = ['group', 'add', 'settle', 'reports', 'settings'];
+export const TAB_ICON_NAMES: IconName[] = ['group', 'settle', 'add', 'reports', 'settings'];

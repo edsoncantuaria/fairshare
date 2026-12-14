@@ -17,19 +17,18 @@ function TabLabel({
   font: string;
 }) {
   return (
-    <View style={{ alignItems: 'center', gap: 3 }}>
-      <Text style={{ fontFamily: font, fontSize: 12, color, fontWeight: focused ? '700' : '400' }}>
-        {label}
-      </Text>
-      <View
-        style={{
-          width: 18,
-          height: 2,
-          borderRadius: 1,
-          backgroundColor: focused ? color : 'transparent',
-        }}
-      />
-    </View>
+    <Text
+      style={{
+        fontFamily: font,
+        fontSize: 11,
+        color,
+        fontWeight: focused ? '700' : '500',
+        marginTop: 2,
+      }}
+      numberOfLines={1}
+    >
+      {label}
+    </Text>
   );
 }
 
@@ -43,8 +42,14 @@ export default function GroupLayout() {
       name={name}
       options={{
         title: label,
+        headerShown: false,
         tabBarLabel: ({ focused, color }) => (
-          <TabLabel label={label} focused={focused} color={String(color)} font={font.body} />
+          <TabLabel
+            label={label}
+            focused={focused}
+            color={String(color)}
+            font={focused ? font.bodyBold : font.bodyMedium}
+          />
         ),
         tabBarIcon: ({ color, focused }) => (
           <TabIcon name={icon} color={String(color)} focused={focused} />
@@ -57,27 +62,50 @@ export default function GroupLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.paper },
-        headerTintColor: colors.ink,
-        headerTitleStyle: { fontFamily: font.display },
-        headerShadowVisible: false,
-        headerTransparent: false,
+        headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.ticket,
-          borderTopColor: colors.border,
-          minHeight: 68,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.line,
+          borderTopWidth: 1,
+          minHeight: 72,
           paddingTop: 6,
-          paddingBottom: 6,
+          paddingBottom: 8,
         },
-        tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.inkSecondary,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
         tabBarShowLabel: true,
-        sceneStyle: { backgroundColor: colors.paper },
+        sceneStyle: { backgroundColor: colors.bg },
       }}
     >
       {screen('index', t('nav.group'), 'group')}
-      {screen('add', t('nav.add'), 'add')}
       {screen('settle', t('nav.settle'), 'settle')}
+      <Tabs.Screen
+        name="add"
+        options={{
+          title: t('nav.add'),
+          headerShown: false,
+          tabBarAccessibilityLabel: t('nav.add'),
+          tabBarLabel: () => null,
+          tabBarIcon: ({ focused }) => (
+            <View
+              testID="tab-add-fab"
+              style={{
+                width: 50,
+                height: 50,
+                borderRadius: 25,
+                backgroundColor: colors.accent,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: -12,
+                borderWidth: focused ? 2 : 0,
+                borderColor: colors.accentDeep,
+              }}
+            >
+              <TabIcon name="add" color={colors.onAccent} focused={focused} size={22} />
+            </View>
+          ),
+        }}
+      />
       {screen('reports', t('nav.reports'), 'reports')}
       {screen('settings', t('nav.settings'), 'settings')}
     </Tabs>

@@ -1,47 +1,69 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { SUPPORTED_LANGUAGES, normalizeLanguage, type AppLanguage } from '../i18n';
+import { SUPPORTED_LANGUAGES, type AppLanguage } from '../i18n';
 
-interface Props {
+interface LanguageSelectorProps {
   value: string;
-  onChange: (code: AppLanguage) => void;
-  label: string;
+  onChange: (lang: AppLanguage) => void;
+  label?: string;
 }
 
-export function LanguageSelector({ value, onChange, label }: Props) {
+const LANG_SHORT: Record<AppLanguage, string> = {
+  'pt-BR': 'PT-BR',
+  en: 'EN',
+  es: 'ES',
+};
+
+const LANG_FULL: Record<AppLanguage, string> = {
+  'pt-BR': 'Português (Brasil)',
+  en: 'English',
+  es: 'Español',
+};
+
+const ORDERED_LANGS: AppLanguage[] = ['pt-BR', 'en', 'es'];
+
+export function LanguageSelector({ value, onChange, label }: LanguageSelectorProps) {
   const { theme } = useTheme();
   const { colors, font } = theme;
+  const langs = ORDERED_LANGS.filter((l) => SUPPORTED_LANGUAGES.some((s) => s.code === l));
+
   return (
-    <View style={styles.card}>
-      <Text style={[styles.sectionLabel, { color: colors.inkSecondary, fontFamily: font.mono }]}>
-        {label}
-      </Text>
-      <View style={styles.row}>
-        {SUPPORTED_LANGUAGES.map((lang) => {
-          const active = normalizeLanguage(value) === lang.code || value === lang.code;
+    <View style={styles.wrap}>
+      {label ? (
+        <Text style={[styles.label, { color: colors.muted, fontFamily: font.monoSemiBold }]}>
+          {label}
+        </Text>
+      ) : null}
+      <View style={[styles.track, { backgroundColor: colors.recess }]}>
+        {langs.map((code) => {
+          const active = value === code;
           return (
             <Pressable
-              key={lang.code}
+              key={code}
               accessibilityRole="button"
-              accessibilityLabel={`${lang.code.toUpperCase()} ${lang.label}`}
+              accessibilityLabel={`${LANG_SHORT[code]} ${LANG_FULL[code]}`}
               accessibilityState={{ selected: active }}
-              onPress={() => onChange(lang.code)}
+              onPress={() => onChange(code)}
               style={[
-                styles.chip,
-                {
-                  borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? colors.primary : colors.recess,
+                styles.segment,
+                active && {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.line,
+                  borderWidth: 1,
                 },
               ]}
             >
               <Text
                 style={[
-                  styles.chipText,
-                  { fontFamily: font.mono, color: active ? colors.onPrimary : colors.ink },
+                  styles.segmentText,
+                  {
+                    fontFamily: active ? font.bodyBold : font.bodyMedium,
+                    color: active ? colors.ink : colors.muted,
+                  },
                 ]}
               >
-                {lang.code.toUpperCase()} {lang.label}
+                {LANG_SHORT[code]}
               </Text>
             </Pressable>
           );
@@ -52,16 +74,23 @@ export function LanguageSelector({ value, onChange, label }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12 },
-  sectionLabel: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 1 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 44,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderRadius: 4,
-    justifyContent: 'center',
+  wrap: { gap: 8 },
+  label: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 },
+  track: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: 14,
+    gap: 4,
   },
-  chipText: { fontSize: 12 },
+  segment: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  segmentText: {
+    fontSize: 13,
+  },
 });
