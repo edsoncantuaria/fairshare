@@ -1,4 +1,4 @@
-import { lightTheme, darkTheme, type Theme } from '../../src/theme/theme';
+import { lightTheme, darkTheme, MEMBER_PIN_COLORS, type Theme } from '../../src/theme/theme';
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '');
@@ -42,23 +42,25 @@ function expectContrast(name: string, fg: string, bg: string, min: number) {
 function themePairs(theme: Theme) {
   const c = theme.colors;
   return [
-    ['ink on paper', c.ink, c.paper],
-    ['ink on ticket', c.ink, c.ticket],
+    ['ink on bg', c.ink, c.bg],
+    ['ink on surface', c.ink, c.surface],
     ['ink on recess', c.ink, c.recess],
-    ['inkSecondary on paper', c.inkSecondary, c.paper],
-    ['inkSecondary on ticket', c.inkSecondary, c.ticket],
-    ['inkSecondary on recess', c.inkSecondary, c.recess],
-    ['receiveText on paper', c.receiveText, c.paper],
-    ['receiveText on ticket', c.receiveText, c.ticket],
+    ['muted on bg', c.muted, c.bg],
+    ['muted on surface', c.muted, c.surface],
+    ['muted on recess', c.muted, c.recess],
+    ['receiveText on bg', c.receiveText, c.bg],
+    ['receiveText on surface', c.receiveText, c.surface],
     ['receiveText on recess', c.receiveText, c.recess],
-    ['oweText on paper', c.oweText, c.paper],
-    ['oweText on ticket', c.oweText, c.ticket],
+    ['receive on receiveSoft', c.receive, c.receiveSoft],
+    ['oweText on bg', c.oweText, c.bg],
+    ['oweText on surface', c.oweText, c.surface],
     ['oweText on recess', c.oweText, c.recess],
-    ['onPrimary on primary', c.onPrimary, c.primary],
+    ['owe on oweSoft', c.owe, c.oweSoft],
+    ['onAccent on accent', c.onAccent, c.accent],
     ['onDanger on danger', c.onDanger, c.danger],
-    ['amberText on paper', c.amberText, c.paper],
-    ['amberText on recess', c.amberText, c.recess],
-    ['primary (as text) on paper', c.primary, c.paper],
+    ['accent (as text) on bg', c.accent, c.bg],
+    ['accent (as text) on surface', c.accent, c.surface],
+    ['accentDeep on accentSoft', c.accentDeep, c.accentSoft],
   ] as const;
 }
 
@@ -75,13 +77,21 @@ describe('theme contrast (real theme pairs)', () => {
     }
   });
 
-  test('focus amber is visible against paper (non-text indicator, >= 3:1)', () => {
-    expectContrast('light/amber on paper', lightTheme.colors.amber, lightTheme.colors.paper, 3);
-    expectContrast('dark/amber on paper', darkTheme.colors.amber, darkTheme.colors.paper, 3);
+  test('action accent is visible against bg (non-text indicator, >= 3:1)', () => {
+    expectContrast('light/accent on bg', lightTheme.colors.accent, lightTheme.colors.bg, 3);
+    expectContrast('dark/accent on bg', darkTheme.colors.accent, darkTheme.colors.bg, 3);
   });
 
-  test('decorative borders/hairlines are distinguishable (>= 1.3:1)', () => {
-    expectContrast('light/border on paper', lightTheme.colors.border, lightTheme.colors.paper, 1.3);
-    expectContrast('dark/border on paper', darkTheme.colors.border, darkTheme.colors.paper, 1.3);
+  test('route line and decorative borders are distinguishable', () => {
+    expectContrast('light/route on bg', lightTheme.colors.route, lightTheme.colors.bg, 1.5);
+    expectContrast('dark/route on bg', darkTheme.colors.route, darkTheme.colors.bg, 1.5);
+    expectContrast('light/line on surface', lightTheme.colors.line, lightTheme.colors.surface, 1.3);
+    expectContrast('dark/line on bg', darkTheme.colors.line, darkTheme.colors.bg, 1.3);
+  });
+
+  test('all member pin colors meet AA contrast with white initials (4.5:1)', () => {
+    for (const pin of MEMBER_PIN_COLORS) {
+      expectContrast(`white on pin ${pin}`, '#FFFFFF', pin, 4.5);
+    }
   });
 });

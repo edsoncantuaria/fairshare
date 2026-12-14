@@ -2,12 +2,14 @@ import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Newsreader_600SemiBold } from '@expo-google-fonts/newsreader';
-import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import {
-  JetBrainsMono_400Regular,
-  JetBrainsMono_500Medium,
-} from '@expo-google-fonts/jetbrains-mono';
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  HankenGrotesk_700Bold,
+} from '@expo-google-fonts/hanken-grotesk';
+import { AzeretMono_400Regular, AzeretMono_600SemiBold } from '@expo-google-fonts/azeret-mono';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { AppStoreProvider } from '../src/store/appStore';
 import { initI18n } from '../src/i18n';
@@ -22,10 +24,10 @@ function RootStack() {
       <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.paper },
+          headerStyle: { backgroundColor: theme.colors.bg },
           headerTintColor: theme.colors.ink,
           headerTitleStyle: { fontFamily: theme.font.display },
-          contentStyle: { backgroundColor: theme.colors.paper },
+          contentStyle: { backgroundColor: theme.colors.bg },
           headerShadowVisible: false,
         }}
       >
@@ -38,12 +40,14 @@ function RootStack() {
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    Newsreader_600SemiBold,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_700Bold,
-    JetBrainsMono_400Regular,
-    JetBrainsMono_500Medium,
+    SpaceGrotesk_500Medium,
+    SpaceGrotesk_700Bold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
+    AzeretMono_400Regular,
+    AzeretMono_600SemiBold,
   });
 
   if (!loaded) {
@@ -53,10 +57,10 @@ export default function RootLayout() {
           flex: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#FAF6F0',
+          backgroundColor: '#F5F3FA',
         }}
       >
-        <ActivityIndicator />
+        <ActivityIndicator color="#6D28D9" />
       </View>
     );
   }
