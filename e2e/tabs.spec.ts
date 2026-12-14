@@ -3,32 +3,34 @@ import { test, expect } from '@playwright/test';
 test.describe('tab bar', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('shows 5 distinct tab icons and correct tab semantics', async ({ page }) => {
+  test('shows 5 distinct tab icons with central violet + and correct tab semantics', async ({
+    page,
+  }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Create a group' }).click();
-    await page.getByLabel('Group name').fill('Icon Test');
-    await page.getByLabel('Member name 1').fill('A');
-    await page.getByLabel('Member name 2').fill('B');
+    await page.getByRole('button', { name: 'Create first trip' }).click();
+    await page.getByLabel('Trip name').fill('Icon Test');
+    await page.getByLabel('Person name 1').fill('A');
+    await page.getByLabel('Person name 2').fill('B');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.waitForURL(/\/group\//);
 
-    // 5 tabs with role=tab and selected state
+    // 5 tabs with role=tab
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveCount(5);
 
-    // 5 distinct icon testIDs
+    // 5 distinct icon testIDs in "A Rota" order (Trips, Settle, +, Summary, Settings)
     const ids = [
       'tab-icon-group',
-      'tab-icon-add',
       'tab-icon-settle',
+      'tab-icon-add',
       'tab-icon-reports',
       'tab-icon-settings',
     ];
     for (const id of ids) {
       await expect(page.getByTestId(id).first()).toBeVisible();
     }
+    await expect(page.getByTestId('tab-add-fab').first()).toBeVisible();
 
-    // Verify they are distinct elements (different testIDs/structure)
     const found = await page.evaluate((wanted) => {
       return wanted.map((id) => {
         const els = Array.from(document.querySelectorAll(`[data-testid="${id}"]`));
@@ -36,21 +38,17 @@ test.describe('tab bar', () => {
       });
     }, ids);
     expect(found.every((f) => f.count >= 1)).toBe(true);
-    const htmls = found.map((f) => f.html);
-    expect(new Set(htmls).size).toBe(5);
+    expect(new Set(found.map((f) => f.html)).size).toBe(5);
 
     // selected state changes with navigation
-    const groupTab = page.getByRole('tab', { name: /Group/i }).first();
-    await expect(groupTab).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', { name: /Add/i }).first().click();
-    await expect(page.getByRole('tab', { name: /Add/i }).first()).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(groupTab).toHaveAttribute('aria-selected', 'false');
+    const tripsTab = page.getByRole('tab', { name: /Trips/i }).first();
+    await expect(tripsTab).toHaveAttribute('aria-selected', 'true');
+    const addTab = page.getByRole('tab', { name: /New expense/i }).first();
+    await addTab.click();
+    await expect(addTab).toHaveAttribute('aria-selected', 'true');
+    await expect(tripsTab).toHaveAttribute('aria-selected', 'false');
 
-    // labels visible
-    for (const label of ['Group', 'Add', 'Settle', 'Reports', 'Settings']) {
+    for (const label of ['Trips', 'Settle', 'New expense', 'Summary', 'Settings']) {
       await expect(page.getByRole('tab', { name: new RegExp(label, 'i') }).first()).toBeVisible();
     }
   });

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **"A Rota" redesign (#44)**: replaced Paper & Passport visual with lavender mist + violet palette (`#F5F3FA` / `#6D28D9`) and night mode (`#14101F` / `#A78BFA`), Space Grotesk + Hanken Grotesk + Azeret Mono fonts, vertical dotted route with colored payer pins (`RouteStopCard`, `RouteBadge`), central `+` tab bar, custom large numeric keypad (`NumericKeypad`), and persisted theme/split preferences.
+- **Pix copia e cola**: added pure EMV/BR Code generator (`src/domain/pix.ts`) with CRC16-CCITT and unit tests, optional `pixKey` on members (backwards-compatible export/import), and partial/full settlement payment modal.
+- Updated home screen (onboarding + trip search/cards with balances), route screen (My balance / All balances toggle, info popover, person & category filters), reports (segmented Person/Category/Day views + CSV/JSON/text export), settings (live manual rate example, member pin color & Pix key editor, offline notice), E2E tests, and screenshots across all 3 locales and themes.
 - Showcase kit: README in three languages, hero/og/preview assets, static landing page in `site/`, community files, CI workflow.
 - `npm run check` (typecheck, lint, format check, tests); code formatted with Prettier.
 

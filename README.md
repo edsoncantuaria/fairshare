@@ -28,12 +28,13 @@ Expected: the app opens on the group list in English (or your system language) w
 
 ## Features
 
-- Members (2-30), expenses, settlements, exchange rates.
-- Split modes: equal, by parts, by exact amounts, by percentages.
+- **A Rota UI**: trips as vertical dotted routes with color-coded payer pins, central `+` tab bar, large numeric keypad with live split preview, and night mode (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- Members (2-30) with custom pin colors and optional Pix key, expenses, partial/full settlements, manual exchange rates with live preview.
+- Split modes: equal, by parts, by exact amounts, by percentages, with "remember last split" option.
 - Integer minor-unit arithmetic (0 and 3 decimal currencies such as JPY/KWD).
-- Minimum-transfer settlement (exact up to 10 non-zero balances, greedy above).
-- JSON export/import, schema versioned and validated with zod.
-- English, Portuguese (Brazil) and Spanish; light and dark themes.
+- Minimum-transfer settlement (exact up to 10 non-zero balances, greedy above) with pure EMV/BR Code **Pix copy-and-paste** generator for BRL trips.
+- JSON and CSV export/import, schema versioned and validated with zod.
+- English, Portuguese (Brazil) and Spanish; light and dark themes (WCAG AA contrast).
 - Same codebase on Android, iOS and web (Expo / React Native).
 
 ## What it validates
@@ -44,14 +45,19 @@ Expected: the app opens on the group list in English (or your system language) w
 | Equal, parts, exact-amount and percentage splits; remainders are distributed deterministically | `tests/domain/split.test.ts` |
 | Exact amounts must sum to the total; percentages must sum to 100%; no unknown, duplicate or empty participants; no negative amounts | `tests/domain/split.test.ts` |
 | Settlement is optimal up to 10 non-zero balances and checked against brute force | `tests/domain/settle.test.ts` |
+| Pix EMV/BR Code payload formatting, ASCII sanitization, and CRC16-CCITT | `tests/domain/pix.test.ts` |
 | Currency conversion needs a valid rate | `tests/domain/money.test.ts` |
-| Import rejects invalid JSON, a missing schema version and a mismatched group; duplicates are detected and skipped on merge | `tests/domain/exportImport.test.ts` |
+| Import rejects invalid JSON, a missing schema version and a mismatched group; duplicates are detected and skipped on merge; `pixKey` stays backwards-compatible | `tests/domain/exportImport.test.ts` |
 | Every locale key exists in English, Portuguese and Spanish | `tests/domain/i18n.test.ts` |
-| Light and dark themes meet WCAG AA contrast for text | `tests/domain/theme-contrast.test.ts` |
+| Light and dark themes and member pins meet WCAG AA contrast for text | `tests/domain/theme-contrast.test.ts` |
 
 ## Screenshots
 
-![Hero](docs/screenshots/hero.png)
+<p align="center">
+  <img src="docs/screenshots/en-light-group.png" width="240" alt="Route screen (light)">
+  <img src="docs/screenshots/en-light-add-expense.png" width="240" alt="New expense with numeric keypad">
+  <img src="docs/screenshots/en-dark-settle.png" width="240" alt="Settle screen with Pix (dark)">
+</p>
 
 Per screen, language (`en`, `pt-BR`, `es`) and theme in [`docs/screenshots`](docs/screenshots), regenerated with `npm run screenshots`.
 

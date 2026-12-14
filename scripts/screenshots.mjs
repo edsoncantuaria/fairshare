@@ -1,4 +1,4 @@
-/* global process, fetch */
+/* global process, fetch, document, window */
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -44,6 +44,14 @@ const context = await browser.newContext({
 const page = await context.newPage();
 
 async function snap(name) {
+  await page.evaluate(() => {
+    const scrollers = Array.from(document.querySelectorAll('div, main, section')).filter((el) => {
+      const s = window.getComputedStyle(el);
+      return (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollTop > 0;
+    });
+    for (const el of scrollers) el.scrollTop = 0;
+    window.scrollTo(0, 0);
+  });
   await page.waitForTimeout(350);
   const file = path.join(outDir, `${name}.png`);
   await page.screenshot({ path: file, fullPage: false });
@@ -55,11 +63,11 @@ async function goTab(name) {
     .getByRole('tab', { name: new RegExp(name, 'i') })
     .first()
     .click();
-  await page.waitForTimeout(200);
+  await page.waitForTimeout(250);
 }
 
 try {
-  // Home screenshots first (no data needed; avoids reload losing in-memory data)
+  // Home onboarding screenshots first (no data needed)
   await page.goto(baseURL + '/');
   await page.waitForTimeout(900);
   await snap('en-light-home');
@@ -84,82 +92,75 @@ try {
   await page.getByRole('button', { name: 'Light', exact: true }).click();
   await page.waitForTimeout(200);
 
-  // Create demo group
-  await page.getByRole('button', { name: 'Create a group' }).click();
-  await page.getByLabel('Group name').fill('Lisbon weekend');
-  await page.getByRole('button', { name: 'EUR', exact: true }).click();
-  await page.getByLabel('Member name 1').fill('Alice');
-  await page.getByLabel('Member name 2').fill('Bob');
-  await page.getByRole('button', { name: 'Add member' }).click();
-  await page.getByLabel('Member name 3').fill('Cara');
-  await page.getByRole('button', { name: 'Add member' }).click();
-  await page.getByLabel('Member name 4').fill('Dan');
+  // Create demo trip (BRL so Pix copia e cola also appears on Settle)
+  await page.getByRole('button', { name: 'Create first trip' }).click();
+  await page.getByLabel('Trip name').fill('Lençóis Maranhenses');
+  await page.getByRole('button', { name: 'BRL', exact: true }).click();
+  await page.getByLabel('Start').fill('2026-12-12');
+  await page.getByLabel('End').fill('2026-12-18');
+  await page.getByLabel('Person name 1').fill('Eu');
+  await page.getByLabel('Person name 2').fill('Ana');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await page.getByLabel('Person name 3').fill('Bruno');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await page.getByLabel('Person name 4').fill('Carla');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForURL(/\/group\//);
   await page.waitForTimeout(400);
 
-  // Add USD rate
+  // Add USD rate and Pix key for Eu in Settings
   await goTab('Settings');
   await page.getByLabel('Currency', { exact: true }).fill('USD');
-  await page.getByLabel('1 USD = ? EUR').fill('0.9');
-  await page.getByRole('button', { name: 'Save', exact: true }).last().click();
-  await page.waitForTimeout(300);
+  await page.getByLabel('1 USD = ? BRL').fill('5.4');
+  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  await page.waitForTimeout(250);
+
+  const euPixInput = page.getByLabel('Pix key (optional) Eu');
+  await euPixInput.fill('demo@example.com');
+  await page.getByRole('button', { name: 'Save key Eu' }).click();
+  await page.waitForTimeout(250);
 
   const add = async (desc, amount, currency, payer, category, split, values) => {
-    await goTab('Add');
-    await page.getByLabel('What was it for?').fill(desc);
-    await page.getByRole('textbox', { name: 'Amount', exact: true }).fill(amount);
-    await page.getByRole('button', { name: currency, exact: true }).click();
-    await page.getByRole('button', { name: category, exact: true }).click();
-    await page.getByRole('button', { name: payer, exact: true }).click();
-    await page.getByRole('button', { name: split, exact: true }).click();
+    await goTab('New expense');
+    const form = page.getByTestId('add-expense-screen');
+    await form.getByLabel('Description').fill(desc);
+    await form.getByRole('textbox', { name: 'Amount', exact: true }).fill(amount);
+    await form.getByRole('button', { name: currency, exact: true }).click();
+    await form.getByRole('button', { name: category, exact: true }).click();
+    await form.getByRole('button', { name: payer, exact: true }).click();
+    await form.getByRole('button', { name: split, exact: true }).click();
     if (values) {
       for (const [person, value] of Object.entries(values)) {
         const field =
-          split === 'By parts'
+          split === 'Parts'
             ? `${person} parts`
-            : split === 'By amounts'
+            : split === 'Amounts'
               ? `${person} amounts`
               : `${person} percentages`;
-        await page.getByLabel(field).fill(value);
+        await form.getByLabel(field).fill(value);
       }
     }
-    await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+    await form.getByRole('button', { name: 'Save to route', exact: true }).click();
     await page.waitForTimeout(350);
   };
 
-  await add('Dinner', '120.00', 'EUR', 'Alice', 'Food', 'Equal');
-  await add('Taxi', '40.00', 'EUR', 'Bob', 'Transport', 'Equal');
-  await add('Museum tickets', '60.00', 'USD', 'Cara', 'Entertainment', 'Equal');
-  await add('Groceries', '90.00', 'EUR', 'Dan', 'Groceries', 'By parts', {
-    Alice: '2',
-    Bob: '1',
-    Cara: '1',
-    Dan: '2',
-  });
-  await add('Coffee', '20.00', 'EUR', 'Alice', 'Food', 'By amounts', {
-    Alice: '5.00',
-    Bob: '5.00',
-    Cara: '5.00',
-    Dan: '5.00',
-  });
-  await add('Boat tour', '100.00', 'EUR', 'Bob', 'Entertainment', 'By percentages', {
-    Alice: '25',
-    Bob: '25',
-    Cara: '25',
-    Dan: '25',
-  });
+  await add('Pousada · 3 nights', '1200.00', 'BRL', 'Eu', 'Lodging', 'Equal');
+  await add('Airport taxi', '200.00', 'BRL', 'Eu', 'Transport', 'Equal');
+  await add('Dinner downtown', '320.00', 'BRL', 'Ana', 'Food', 'Equal');
+  await add('Boat tour', '480.00', 'BRL', 'Bruno', 'Activities', 'Equal');
+  await add('Groceries', '156.00', 'BRL', 'Carla', 'Groceries', 'Equal');
+  await add('Ice cream', '40.00', 'USD', 'Bruno', 'Other', 'Equal');
 
   // EN light
-  await goTab('Group');
+  await goTab('Trips');
   await snap('en-light-group');
-  await goTab('Add');
-  await page.getByLabel('What was it for?').fill('Pastel de nata');
-  await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('12.00');
+  await goTab('New expense');
+  await page.getByLabel('Description').fill('Beach lunch');
+  await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('240.00');
   await snap('en-light-add-expense');
   await goTab('Settle');
   await snap('en-light-settle');
-  await goTab('Reports');
+  await goTab('Summary');
   await snap('en-light-reports');
   await goTab('Settings');
   await snap('en-light-settings');
@@ -168,13 +169,13 @@ try {
   await page.getByRole('button', { name: 'Dark', exact: true }).click();
   await page.waitForTimeout(200);
   await snap('en-dark-settings');
-  await goTab('Group');
+  await goTab('Trips');
   await snap('en-dark-group');
-  await goTab('Add');
+  await goTab('New expense');
   await snap('en-dark-add-expense');
   await goTab('Settle');
   await snap('en-dark-settle');
-  await goTab('Reports');
+  await goTab('Summary');
   await snap('en-dark-reports');
 
   // PT-BR dark
@@ -182,13 +183,13 @@ try {
   await page.getByRole('button', { name: 'Português (Brasil)', exact: true }).click();
   await page.waitForTimeout(300);
   await snap('pt-BR-dark-settings');
-  await goTab('Grupo');
+  await goTab('Viagens');
   await snap('pt-BR-dark-group');
-  await goTab('Adicionar');
+  await goTab('Nova despesa');
   await snap('pt-BR-dark-add-expense');
   await goTab('Acerto');
   await snap('pt-BR-dark-settle');
-  await goTab('Relatórios');
+  await goTab('Resumo');
   await snap('pt-BR-dark-reports');
 
   // PT-BR light
@@ -196,13 +197,13 @@ try {
   await page.getByRole('button', { name: 'Claro', exact: true }).click();
   await page.waitForTimeout(200);
   await snap('pt-BR-light-settings');
-  await goTab('Grupo');
+  await goTab('Viagens');
   await snap('pt-BR-light-group');
-  await goTab('Adicionar');
+  await goTab('Nova despesa');
   await snap('pt-BR-light-add-expense');
   await goTab('Acerto');
   await snap('pt-BR-light-settle');
-  await goTab('Relatórios');
+  await goTab('Resumo');
   await snap('pt-BR-light-reports');
 
   // ES light
@@ -210,13 +211,13 @@ try {
   await page.getByRole('button', { name: 'Español', exact: true }).click();
   await page.waitForTimeout(300);
   await snap('es-light-settings');
-  await goTab('Grupo');
+  await goTab('Viajes');
   await snap('es-light-group');
-  await goTab('Agregar');
+  await goTab('Nuevo gasto');
   await snap('es-light-add-expense');
   await goTab('Saldar');
   await snap('es-light-settle');
-  await goTab('Informes');
+  await goTab('Resumen');
   await snap('es-light-reports');
 
   // ES dark
@@ -224,15 +225,17 @@ try {
   await page.getByRole('button', { name: 'Oscuro', exact: true }).click();
   await page.waitForTimeout(200);
   await snap('es-dark-settings');
-  await goTab('Grupo');
+  await goTab('Viajes');
   await snap('es-dark-group');
-  await goTab('Agregar');
+  await goTab('Nuevo gasto');
   await snap('es-dark-add-expense');
   await goTab('Saldar');
   await snap('es-dark-settle');
-  await goTab('Informes');
+  await goTab('Resumen');
   await snap('es-dark-reports');
 
+  // Copy hero from pt-BR-light-group and en-light-group for README/OG
+  await fs.copyFile(path.join(outDir, 'pt-BR-light-group.png'), path.join(outDir, 'hero.png'));
   process.stdout.write('screenshots done\n');
 } finally {
   await context.close();

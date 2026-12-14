@@ -11,19 +11,18 @@ async function expectNoOverflow(page: Page) {
 
 async function createGroup(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create a group' }).click();
-  await page.getByLabel('Group name').fill('Trip to Lisbon');
-  // base currency EUR
-  await page.getByRole('button', { name: 'EUR' }).click();
-  await page.getByLabel('Member name 1').fill('Alice');
-  await page.getByLabel('Member name 2').fill('Bob');
-  await page.getByRole('button', { name: 'Add member' }).click();
-  await page.getByLabel('Member name 3').fill('Cara');
-  await page.getByRole('button', { name: 'Add member' }).click();
-  await page.getByLabel('Member name 4').fill('Dan');
+  await page.getByRole('button', { name: 'Create first trip' }).click();
+  await page.getByLabel('Trip name').fill('Trip to Lisbon');
+  await page.getByRole('button', { name: 'EUR', exact: true }).click();
+  await page.getByLabel('Person name 1').fill('Alice');
+  await page.getByLabel('Person name 2').fill('Bob');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await page.getByLabel('Person name 3').fill('Cara');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await page.getByLabel('Person name 4').fill('Dan');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForURL(/\/group\//);
-  await expect(page.getByText('No expenses yet')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add first stop' })).toBeVisible();
 }
 
 async function goTab(page: Page, name: string) {
@@ -41,58 +40,56 @@ async function addExpense(
     currency?: string;
     payer: string;
     category?: string;
-    split: 'Equal' | 'By parts' | 'By amounts' | 'By percentages';
+    split: 'Equal' | 'Parts' | 'Amounts' | '%';
     participants?: string[];
     values?: Record<string, string>;
   },
 ) {
-  await goTab(page, 'Add');
-  await page.getByLabel('What was it for?').fill(data.description);
-  await page.getByRole('textbox', { name: 'Amount', exact: true }).fill(data.amount);
+  await goTab(page, 'New expense');
+  const form = page.getByTestId('add-expense-screen');
+  await form.getByLabel('Description').fill(data.description);
+  await form.getByRole('textbox', { name: 'Amount', exact: true }).fill(data.amount);
   if (data.currency) {
-    await page.getByRole('button', { name: data.currency, exact: true }).click();
+    await form.getByRole('button', { name: data.currency, exact: true }).click();
   }
   if (data.category) {
-    await page.getByRole('button', { name: data.category, exact: true }).click();
+    await form.getByRole('button', { name: data.category, exact: true }).click();
   }
-  await page.getByRole('button', { name: data.payer, exact: true }).click();
-  // participants: default all selected; if specified, toggle off others
+  await form.getByRole('button', { name: data.payer, exact: true }).click();
   if (data.participants) {
     const all = ['Alice', 'Bob', 'Cara', 'Dan'];
     for (const name of all) {
       const shouldBeOn = data.participants.includes(name);
-      const cb = page.getByRole('checkbox', { name, exact: true });
+      const cb = form.getByRole('checkbox', { name, exact: true });
       const checked = await cb.getAttribute('aria-checked');
       const isOn = checked === 'true';
       if (shouldBeOn !== isOn) await cb.click();
     }
   }
-  await page.getByRole('button', { name: data.split, exact: true }).click();
+  await form.getByRole('button', { name: data.split, exact: true }).click();
   if (data.values) {
     for (const [person, value] of Object.entries(data.values)) {
-      // label is `${name} parts/amounts/percentages` depending on mode
       const label =
-        data.split === 'By parts'
+        data.split === 'Parts'
           ? `${person} parts`
-          : data.split === 'By amounts'
+          : data.split === 'Amounts'
             ? `${person} amounts`
             : `${person} percentages`;
-      await page.getByLabel(label).fill(value);
+      await form.getByLabel(label).fill(value);
     }
   }
-  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  await form.getByRole('button', { name: 'Save to route', exact: true }).click();
   await expect(page.getByText(data.description).first()).toBeVisible();
 }
 
 test.describe('Fairshare full flow', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('complete group flow: expenses, balances, settlement, export/import, i18n, theme', async ({
+  test('complete trip flow: expenses, balances, settlement, export/import, i18n, theme', async ({
     page,
   }) => {
     await createGroup(page);
 
-    // 6 expenses, 2 currencies (EUR, USD), different split modes
     await addExpense(page, {
       description: 'Dinner',
       amount: '120.00',
@@ -110,11 +107,10 @@ test.describe('Fairshare full flow', () => {
       split: 'Equal',
     });
 
-    // USD expense: set rate first
     await goTab(page, 'Settings');
     await page.getByLabel('Currency', { exact: true }).fill('USD');
     await page.getByLabel('1 USD = ? EUR').fill('0.9');
-    await page.getByRole('button', { name: 'Save', exact: true }).last().click();
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click();
     await expect(page.getByText('1 USD = 0.9 EUR')).toBeVisible();
 
     await addExpense(page, {
@@ -122,7 +118,7 @@ test.describe('Fairshare full flow', () => {
       amount: '60.00',
       currency: 'USD',
       payer: 'Cara',
-      category: 'Entertainment',
+      category: 'Activities',
       split: 'Equal',
     });
     await addExpense(page, {
@@ -131,7 +127,7 @@ test.describe('Fairshare full flow', () => {
       currency: 'EUR',
       payer: 'Dan',
       category: 'Groceries',
-      split: 'By parts',
+      split: 'Parts',
       values: { Alice: '2', Bob: '1', Cara: '1', Dan: '2' },
     });
     await addExpense(page, {
@@ -140,7 +136,7 @@ test.describe('Fairshare full flow', () => {
       currency: 'EUR',
       payer: 'Alice',
       category: 'Food',
-      split: 'By amounts',
+      split: 'Amounts',
       values: { Alice: '5', Bob: '5', Cara: '5', Dan: '5' },
     });
     await addExpense(page, {
@@ -148,32 +144,32 @@ test.describe('Fairshare full flow', () => {
       amount: '100.00',
       currency: 'EUR',
       payer: 'Bob',
-      category: 'Entertainment',
-      split: 'By percentages',
+      category: 'Activities',
+      split: '%',
       values: { Alice: '25', Bob: '25', Cara: '25', Dan: '25' },
     });
 
-    // Balances (computed in domain, verified here)
-    await goTab(page, 'Group');
-    // Total: 120 + 40 + 54(60 USD*0.9) + 90 + 20 + 100 = 424.00 EUR
-    await expect(page.getByText(/€\s*424\.00/).first()).toBeVisible();
-    // Alice +26.50, Bob +41.50, Cara -44.50, Dan -23.50
-    await expect(page.getByText(/€\s*26\.50/).first()).toBeVisible();
-    await expect(page.getByText(/€\s*41\.50/).first()).toBeVisible();
-    await expect(page.getByText(/-€\s*44\.50/).first()).toBeVisible();
-    await expect(page.getByText(/-€\s*23\.50/).first()).toBeVisible();
+    // Balances (computed in domain, verified in All balances view)
+    await goTab(page, 'Trips');
+    await expect(page.getByText(/Group total:\s*€\s*424\.00/)).toBeVisible();
+    await page.getByRole('button', { name: 'All balances', exact: true }).click();
+    await expect(page.getByText(/€\s*26\.50/).last()).toBeVisible();
+    await expect(page.getByText(/€\s*41\.50/).last()).toBeVisible();
+    await expect(page.getByText(/-€\s*44\.50/).last()).toBeVisible();
+    await expect(page.getByText(/-€\s*23\.50/).last()).toBeVisible();
 
-    // Settlement suggestions (deterministic): Cara->Bob 41.50, Cara->Alice 3.00, Dan->Alice 23.50
+    // Settlement suggestions: Cara->Bob 41.50, Cara->Alice 3.00, Dan->Alice 23.50
     await goTab(page, 'Settle');
     await expect(page.getByText('Suggested transfers')).toBeVisible();
     await expect(page.getByText(/€\s*41\.50/).first()).toBeVisible();
     await expect(page.getByText(/€\s*3\.00/).first()).toBeVisible();
     await expect(page.getByText(/€\s*23\.50/).first()).toBeVisible();
 
-    // Mark one as paid
+    // Mark one as paid via payment modal
     await page.getByRole('button', { name: /Mark as paid Cara Bob/i }).click();
+    await expect(page.getByText('Record payment')).toBeVisible();
+    await page.getByRole('button', { name: 'Confirm payment', exact: true }).click();
     await expect(page.getByText('Recorded payments')).toBeVisible();
-    // After paying Cara->Bob 41.50, remaining: Cara->Alice 3.00, Dan->Alice 23.50 still suggested
     await expect(page.getByText(/Cara/).first()).toBeVisible();
 
     // Export JSON
@@ -205,9 +201,9 @@ test.describe('Fairshare full flow', () => {
     await expect(page.getByText('Settings').first()).toBeVisible();
 
     // Theme toggle (dark then light)
-    await page.getByRole('button', { name: 'Dark' }).click();
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
     await expect(page.getByText('Settings').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Light' }).click();
+    await page.getByRole('button', { name: 'Light', exact: true }).click();
     await expect(page.getByText('Settings').first()).toBeVisible();
 
     // Axe (color-contrast active)
@@ -230,7 +226,7 @@ test.describe('Fairshare full flow', () => {
       category: 'Food',
       split: 'Equal',
     });
-    await goTab(page, 'Group');
+    await goTab(page, 'Trips');
     await page.getByRole('button', { name: 'Delete Snacks', exact: true }).click();
     await expect(page.getByText('Delete expense')).toBeVisible();
     await expect(
@@ -247,6 +243,6 @@ test.describe('Fairshare full flow', () => {
         'This will remove the expense and recalculate balances. This cannot be undone.',
       ),
     ).not.toBeVisible();
-    await expect(page.getByText('No expenses yet')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add first stop' })).toBeVisible();
   });
 });

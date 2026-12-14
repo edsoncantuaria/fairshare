@@ -26,15 +26,16 @@ npm run web
 
 Salida esperada: la app abre en la lista de grupos en el idioma del sistema, sin iniciar sesión.
 
-## Features
+## Funcionalidades
 
-- Members (2-30), expenses, settlements, exchange rates.
-- Split modes: equal, by parts, by exact amounts, by percentages.
-- Integer minor-unit arithmetic (0 and 3 decimal currencies such as JPY/KWD).
-- Minimum-transfer settlement (exact up to 10 non-zero balances, greedy above).
-- JSON export/import, schema versioned and validated with zod.
-- English, Portuguese (Brazil) and Spanish; light and dark themes.
-- Same codebase on Android, iOS and web (Expo / React Native).
+- **Diseño "A Rota"**: viajes como rutas verticales punteadas con pines por persona, barra inferior con botón central `+` violeta, teclado numérico grande con vista previa en vivo y modo noche (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- Personas (2–30) con color de pin y clave Pix opcional, gastos, pagos totales o parciales, tipo de cambio manual con ejemplo en vivo.
+- Modos de división: igual, por partes, por importes exactos y por porcentajes, con opción de recordar la última división.
+- Aritmética entera en unidad menor (monedas de 0, 2 y 3 decimales como JPY/KWD).
+- Saldado mínimo de transferencias con generador EMV/BR Code **Pix copia y pega** para viajes en BRL.
+- Exportación/importación JSON y CSV validada con zod.
+- Español, portugués (Brasil) e inglés; temas claro y oscuro (contraste WCAG AA).
+- Misma base de código en Android, iOS y web (Expo / React Native).
 
 ## Qué se valida
 
@@ -44,14 +45,19 @@ Salida esperada: la app abre en la lista de grupos en el idioma del sistema, sin
 | División igual, por partes, por importes exactos y por porcentajes; los restos se reparten de forma determinista | `tests/domain/split.test.ts` |
 | Los importes exactos deben sumar el total; los porcentajes deben sumar 100%; sin participantes desconocidos, duplicados o vacíos; sin importes negativos | `tests/domain/split.test.ts` |
 | El saldado es óptimo hasta 10 saldos distintos de cero y se contrasta con fuerza bruta | `tests/domain/settle.test.ts` |
+| Payload Pix EMV/BR Code, sanitización ASCII y CRC16-CCITT | `tests/domain/pix.test.ts` |
 | La conversión de moneda exige una tasa válida | `tests/domain/money.test.ts` |
-| La importación rechaza JSON inválido, versión de esquema ausente y grupo distinto; los duplicados se detectan y se omiten al fusionar | `tests/domain/exportImport.test.ts` |
+| La importación rechaza JSON inválido, versión de esquema ausente y grupo distinto; los duplicados se omiten; `pixKey` retrocompatible | `tests/domain/exportImport.test.ts` |
 | Toda clave de texto existe en inglés, portugués y español | `tests/domain/i18n.test.ts` |
-| Los temas claro y oscuro cumplen el contraste WCAG AA en el texto | `tests/domain/theme-contrast.test.ts` |
+| Los temas claro, oscuro y pines cumplen el contraste WCAG AA | `tests/domain/theme-contrast.test.ts` |
 
 ## Capturas
 
-![Hero](docs/screenshots/hero.png)
+<p align="center">
+  <img src="docs/screenshots/es-light-group.png" width="240" alt="Pantalla de ruta (claro)">
+  <img src="docs/screenshots/es-light-add-expense.png" width="240" alt="Nuevo gasto con teclado numérico">
+  <img src="docs/screenshots/es-dark-settle.png" width="240" alt="Pantalla de saldado con Pix (oscuro)">
+</p>
 
 Por pantalla, idioma (`en`, `pt-BR`, `es`) y tema en [`docs/screenshots`](docs/screenshots), generadas con `npm run screenshots`.
 

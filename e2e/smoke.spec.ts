@@ -15,12 +15,12 @@ test('home loads and shows language selector', async ({ page }) => {
   expect(serious, JSON.stringify(serious, null, 2)).toEqual([]);
 });
 
-test('can create a group and add an expense', async ({ page }) => {
+test('can create a trip and view empty route', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Create a group' }).click();
-  await page.getByLabel('Group name').fill('Trip to Lisbon');
-  await page.getByLabel('Member name 1').fill('Alice');
-  await page.getByLabel('Member name 2').fill('Bob');
+  await page.getByRole('button', { name: 'Create first trip' }).click();
+  await page.getByLabel('Trip name').fill('Trip to Lisbon');
+  await page.getByLabel('Person name 1').fill('Alice');
+  await page.getByLabel('Person name 2').fill('Bob');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('No expenses yet')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add first stop' })).toBeVisible();
 });
