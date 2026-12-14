@@ -154,4 +154,28 @@ describe('export/import', () => {
     expect(merged.addedExpenses).toBe(0);
     expect(merged.expenses).toHaveLength(1);
   });
+
+  test('round trips member pixKey and remains compatible with notebooks without pixKey', () => {
+    const groupWithPix: Group = {
+      ...group,
+      members: [
+        { id: 'a', name: 'Alice', color: '#6D28D9', pixKey: 'alice@email.com' },
+        { id: 'b', name: 'Bob', color: '#0284C7' },
+      ],
+    };
+    const nb = exportNotebook(groupWithPix, [], [], {}, '2026-01-03T00:00:00Z');
+    const parsed = parseNotebook(serializeNotebook(nb));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.notebook.group.members[0].pixKey).toBe('alice@email.com');
+      expect(parsed.notebook.group.members[1].pixKey).toBeUndefined();
+    }
+
+    const legacyNb = exportNotebook(group, [], [], {}, '2026-01-03T00:00:00Z');
+    const parsedLegacy = parseNotebook(serializeNotebook(legacyNb));
+    expect(parsedLegacy.ok).toBe(true);
+    if (parsedLegacy.ok) {
+      expect(parsedLegacy.notebook.group.members[0].pixKey).toBeUndefined();
+    }
+  });
 });

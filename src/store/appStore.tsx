@@ -1,23 +1,48 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { Group, Expense, SettlementPayment, ExchangeRate, GroupRates } from '../domain/types';
+import type {
+  Group,
+  Expense,
+  SettlementPayment,
+  ExchangeRate,
+  GroupRates,
+  SplitMode,
+} from '../domain/types';
 import type { Repository } from '../storage/types';
 import { MemoryRepository } from '../storage/memoryRepository';
 import { getRepository } from '../storage';
 import { createId, nowIso } from '../domain/id';
+import { MEMBER_PIN_COLORS } from '../theme/theme';
+
+export interface CreateGroupMemberInput {
+  name: string;
+  color?: string;
+  pixKey?: string;
+}
+
+export interface CreateGroupOptions {
+  startDate?: string;
+  endDate?: string;
+}
 
 interface AppState {
   ready: boolean;
   groups: Group[];
-  // cache per group
   expensesByGroup: Record<string, Expense[]>;
   settlementsByGroup: Record<string, SettlementPayment[]>;
   ratesByGroup: Record<string, GroupRates>;
+  rememberSplit: boolean;
+  lastSplitMode: SplitMode;
 }
 
 interface AppActions {
   refreshGroups: () => Promise<void>;
   loadGroup: (groupId: string) => Promise<void>;
-  createGroup: (name: string, baseCurrency: string, memberNames: string[]) => Promise<Group>;
+  createGroup: (
+    name: string,
+    baseCurrency: string,
+    members: (string | CreateGroupMemberInput)[],
+    options?: CreateGroupOptions,
+  ) => Promise<Group>;
   updateGroup: (group: Group) => Promise<void>;
   deleteGroup: (groupId: string) => Promise<void>;
   saveExpense: (expense: Expense) => Promise<void>;
@@ -32,6 +57,8 @@ interface AppActions {
     settlements: SettlementPayment[];
     rates: ExchangeRate[];
   }) => Promise<void>;
+  setRememberSplit: (remember: boolean) => void;
+  setLastSplitMode: (mode: SplitMode) => void;
   getRepo: () => Repository;
 }
 
@@ -39,16 +66,33 @@ interface AppContextValue extends AppState, AppActions {}
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-const MEMBER_COLORS = [
-  '#2E6F5E',
-  '#C85A32',
-  '#D98A3C',
-  '#5B7B8A',
-  '#7A6A9A',
-  '#8A6A5A',
-  '#4F7A5A',
-  '#A05A6A',
-];
+const REMEMBER_SPLIT_KEY = 'fairshare_remember_split';
+const LAST_SPLIT_MODE_KEY = 'fairshare_last_split_mode';
+
+function readStoredBool(key: string, fallback: boolean): boolean {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const v = window.localStorage.getItem(key);
+      if (v === '1') return true;
+      if (v === '0') return false;
+    }
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
+
+function readStoredSplitMode(): SplitMode {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const v = window.localStorage.getItem(LAST_SPLIT_MODE_KEY);
+      if (v === 'equal' || v === 'parts' || v === 'amounts' || v === 'percentages') return v;
+    }
+  } catch {
+    // ignore
+  }
+  return 'equal';
+}
 
 export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [repo, setRepo] = useState<Repository>(new MemoryRepository());
@@ -59,6 +103,10 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     {},
   );
   const [ratesByGroup, setRatesByGroup] = useState<Record<string, GroupRates>>({});
+  const [rememberSplit, setRememberSplitState] = useState<boolean>(() =>
+    readStoredBool(REMEMBER_SPLIT_KEY, true),
+  );
+  const [lastSplitMode, setLastSplitModeState] = useState<SplitMode>(() => readStoredSplitMode());
 
   useEffect(() => {
     let mounted = true;
@@ -69,6 +117,30 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       const gs = await r.listGroups();
       if (!mounted) return;
       setGroups(gs);
+      if (gs.length > 0) {
+        const loaded = await Promise.all(
+          gs.map(async (g) => {
+            const [expenses, settlements, rates] = await Promise.all([
+              r.listExpenses(g.id),
+              r.listSettlements(g.id),
+              r.getRates(g.id),
+            ]);
+            return { id: g.id, expenses, settlements, rates };
+          }),
+        );
+        if (!mounted) return;
+        const expMap: Record<string, Expense[]> = {};
+        const setMap: Record<string, SettlementPayment[]> = {};
+        const rateMap: Record<string, GroupRates> = {};
+        for (const item of loaded) {
+          expMap[item.id] = item.expenses;
+          setMap[item.id] = item.settlements;
+          rateMap[item.id] = item.rates;
+        }
+        setExpensesByGroup(expMap);
+        setSettlementsByGroup(setMap);
+        setRatesByGroup(rateMap);
+      }
       setReady(true);
     })();
     return () => {
@@ -95,17 +167,29 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createGroup = useCallback(
-    async (name: string, baseCurrency: string, memberNames: string[]) => {
+    async (
+      name: string,
+      baseCurrency: string,
+      members: (string | CreateGroupMemberInput)[],
+      options?: CreateGroupOptions,
+    ) => {
       const ts = nowIso();
       const group: Group = {
         id: createId(),
         name,
+        startDate: options?.startDate || undefined,
+        endDate: options?.endDate || undefined,
         baseCurrency,
-        members: memberNames.map((n, i) => ({
-          id: createId(),
-          name: n,
-          color: MEMBER_COLORS[i % MEMBER_COLORS.length],
-        })),
+        members: members.map((item, i) => {
+          const parsed = typeof item === 'string' ? { name: item } : item;
+          const pixKey = parsed.pixKey?.trim() || undefined;
+          return {
+            id: createId(),
+            name: parsed.name,
+            color: parsed.color ?? MEMBER_PIN_COLORS[i % MEMBER_PIN_COLORS.length],
+            ...(pixKey ? { pixKey } : {}),
+          };
+        }),
         createdAt: ts,
         updatedAt: ts,
       };
@@ -194,6 +278,28 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [repo, refreshGroups, loadGroup],
   );
 
+  const setRememberSplit = useCallback((remember: boolean) => {
+    setRememberSplitState(remember);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(REMEMBER_SPLIT_KEY, remember ? '1' : '0');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const setLastSplitMode = useCallback((mode: SplitMode) => {
+    setLastSplitModeState(mode);
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(LAST_SPLIT_MODE_KEY, mode);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       ready,
@@ -201,6 +307,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       expensesByGroup,
       settlementsByGroup,
       ratesByGroup,
+      rememberSplit,
+      lastSplitMode,
       refreshGroups,
       loadGroup,
       createGroup,
@@ -213,6 +321,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       saveRate,
       deleteRate,
       importNotebook,
+      setRememberSplit,
+      setLastSplitMode,
       getRepo: () => repo,
     }),
     [
@@ -221,6 +331,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       expensesByGroup,
       settlementsByGroup,
       ratesByGroup,
+      rememberSplit,
+      lastSplitMode,
       refreshGroups,
       loadGroup,
       createGroup,
@@ -233,6 +345,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       saveRate,
       deleteRate,
       importNotebook,
+      setRememberSplit,
+      setLastSplitMode,
       repo,
     ],
   );

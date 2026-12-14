@@ -7,6 +7,7 @@ const memberSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   color: z.string().min(1),
+  pixKey: z.string().optional(),
 });
 
 const groupSchema = z.object({

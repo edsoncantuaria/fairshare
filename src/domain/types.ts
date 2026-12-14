@@ -11,6 +11,7 @@ export interface Member {
   id: string;
   name: string;
   color: string; // hex
+  pixKey?: string;
 }
 
 export interface Group {
