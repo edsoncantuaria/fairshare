@@ -14,7 +14,7 @@
 - Settlement is exact up to 10 non-zero balances and checked against brute force in tests; above that it is greedy and labeled as such.
 - No server and no account: groups live in SQLite on the device. Sharing a group is a validated JSON file.
 - Status is always a word as well as a color (receives / owes), so the app works without color.
-- The site in `site/` is a static page (HTML, CSS, JS only) with the tear-the-ticket signature; it respects `prefers-reduced-motion`.
+- The site in `site/` is a static page (HTML, CSS, JS only) with the dotted-route signature; it respects `prefers-reduced-motion`.
 
 ## Open
 

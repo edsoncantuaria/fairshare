@@ -9,7 +9,7 @@
 <meta property="og:title" content="Fairshare — split the trip">
 <meta property="og:description" content="Offline-first expense splitting with minimum-transfer settlement in English, Português and Español.">
 <meta property="og:image" content="og.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23faf6f0'/%3E%3Crect x='6' y='8' width='20' height='7' rx='2' fill='%231f1a17'/%3E%3Crect x='6' y='17' width='20' height='8' rx='2' fill='none' stroke='%231f1a17' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236D28D9'/%3E%3Cline x1='10' y1='6' x2='10' y2='26' stroke='%23B7A8F0' stroke-width='2' stroke-dasharray='1 4' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='9' r='3' fill='%23fff'/%3E%3Ccircle cx='10' cy='23' r='3' fill='%234ADE80'/%3E%3Crect x='17' y='7' width='9' height='4' rx='2' fill='%23fff'/%3E%3Crect x='17' y='21' width='9' height='4' rx='2' fill='%23ECE8F6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -25,31 +25,27 @@
   <section class="hero">
     <p class="tag" data-i18n="tag">OFFLINE · NO ACCOUNT</p>
     <h1 data-i18n="h1">Split the trip. Settle with the fewest transfers.</h1>
-    <p class="lead" data-i18n="lead">A paper notebook for trips and shared homes, in your pocket. Add who paid and who joined; Fairshare finds the smallest set of payments that evens everything out.</p>
+    <p class="lead" data-i18n="lead">The trip is a route and every expense is a stop on it. Add who paid and who joined; Fairshare finds the smallest set of payments that evens everything out.</p>
 
-    <div class="stage" id="stage" data-ticket="whole">
-      <div class="ticket">
-        <div class="half top-half">
-          <span class="label" data-i18n="trip">LISBON WEEKEND · 4 PEOPLE</span>
-          <span class="amount">€ 424.00</span>
-        </div>
-        <div class="perf" aria-hidden="true"></div>
-        <div class="half bottom-half">
-          <ul class="transfers">
-            <li><b>Cara</b> <i>→</i> <b>Bob</b> <span>€ 41.50</span></li>
-            <li><b>Cara</b> <i>→</i> <b>Alice</b> <span>€ 3.00</span></li>
-            <li><b>Dan</b> <i>→</i> <b>Alice</b> <span>€ 23.50</span></li>
-          </ul>
-        </div>
+    <div class="stage" id="stage" data-route="open">
+      <div class="route-card">
+        <span class="label" data-i18n="trip">LISBON WEEKEND · 4 PEOPLE</span>
+        <span class="amount">€ 424.00</span>
+        <ul class="stops">
+          <li><b>Cara</b> <i>→</i> <b>Bob</b> <span>€ 41.50</span></li>
+          <li><b>Cara</b> <i>→</i> <b>Alice</b> <span>€ 3.00</span></li>
+          <li><b>Dan</b> <i>→</i> <b>Alice</b> <span>€ 23.50</span></li>
+        </ul>
+        <span class="badge" data-i18n="badge">✓ ALL SETTLED</span>
       </div>
-      <button class="tear" id="tear" type="button" aria-controls="stage"><span data-i18n="tear">Settle up</span></button>
+      <button class="settle" id="settle" type="button" aria-controls="stage" aria-pressed="false"><span data-i18n="settle">Settle up</span></button>
       <p class="note" data-i18n="note">Six expenses, four people, three transfers. Numbers from the demo group.</p>
     </div>
   </section>
 
   <section class="phones reveal">
-    <img src="en-light-group.png" width="390" height="844" alt="Group screen: Lisbon weekend, total 424 euros, balances per person" loading="lazy">
-    <img src="en-dark-settle.png" width="390" height="844" alt="Settle screen in dark theme: three suggested transfers with mark-as-paid buttons" loading="lazy">
+    <img src="en-light-group.png" width="390" height="844" alt="Trip route screen with dotted stops, balances per person and the central add button" loading="lazy">
+    <img src="en-dark-settle.png" width="390" height="844" alt="Settle screen in night mode: three suggested transfers with mark-as-paid buttons" loading="lazy">
   </section>
 
   <section class="facts reveal">
