@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Pario v2 identity**: Deep Ochre on stone paper (light and dark), Bricolage Grotesque / DM Sans / Azeret Mono, 3–4px radius scale, and a new landing page with a full-width settlement simulator. Stored data is unchanged.
 - **Rebrand to Pario**: new name, monogram, icons, landing page and Warm Paper & Burgundy tokens (light and dark). Package name, app slug, bundle ids and storage keys are unchanged, so existing data stays readable.
 - 2-step expense wizard, add person from the expense without losing the draft, search by description, settings split into General / Members & Rates / Backup, two columns from 900px.
 - Receipt with integrity code, 7-day expiry and identity confirmation before copying the receipt or Pix code; JSON import preview with explicit confirmation; phone/CPF/CNPJ Pix masks.

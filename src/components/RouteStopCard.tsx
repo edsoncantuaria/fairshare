@@ -98,14 +98,14 @@ const styles = StyleSheet.create({
   pin: {
     width: 14,
     height: 14,
-    borderRadius: 7,
+    borderRadius: 3,
     borderWidth: 3,
     marginVertical: 2,
   },
   card: {
     flex: 1,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 4,
     padding: 16,
     marginVertical: 5,
   },

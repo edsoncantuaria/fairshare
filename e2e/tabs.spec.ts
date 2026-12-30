@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('tab bar', () => {
   test.use({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
 
-  test('shows 5 distinct tab icons with central Burgundy + and accent indicator and correct tab semantics', async ({
+  test('shows 5 distinct tab icons with central Ochre + and accent indicator and correct tab semantics', async ({
     page,
   }) => {
     await page.goto('/');
@@ -33,10 +33,10 @@ test.describe('tab bar', () => {
 
     await expect(page.getByTestId('tab-add-fab').first()).toHaveCSS(
       'background-color',
-      'rgb(136, 33, 68)',
+      'rgb(154, 91, 19)',
     );
     const indicator = page.locator('[data-testid="tab-indicator"]:visible').first();
-    await expect(indicator).toHaveCSS('background-color', 'rgb(136, 33, 68)');
+    await expect(indicator).toHaveCSS('background-color', 'rgb(154, 91, 19)');
     await expect(indicator).toHaveCSS('height', '2px');
 
     const found = await page.evaluate((wanted) => {

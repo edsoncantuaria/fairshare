@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   key: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 8,
+    borderRadius: 4,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

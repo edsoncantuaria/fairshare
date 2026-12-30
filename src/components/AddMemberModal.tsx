@@ -139,10 +139,10 @@ const local = StyleSheet.create({
   ring: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 4,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swatch: { width: 26, height: 26, borderRadius: 13 },
+  swatch: { width: 26, height: 26, borderRadius: 3 },
 });

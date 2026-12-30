@@ -239,6 +239,15 @@ try {
 
   // Copy hero from pt-BR-light-group and en-light-group for README/OG
   await fs.copyFile(path.join(outDir, 'pt-BR-light-group.png'), path.join(outDir, 'hero.png'));
+  // imagens servidas pela landing
+  for (const [from, to] of [
+    ['en-light-group', 'en-light-group'],
+    ['en-light-add-expense', 'en-light-add'],
+    ['en-dark-settle', 'en-dark-settle'],
+    ['hero', 'hero'],
+  ]) {
+    await fs.copyFile(path.join(outDir, `${from}.png`), path.join(root, 'site', `${to}.png`));
+  }
   process.stdout.write('screenshots done\n');
 } finally {
   await context.close();

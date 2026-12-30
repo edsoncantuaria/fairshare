@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 
-/** Monograma geométrico "P": haste e meia-lua sobre quadrado Burgundy. */
+/** Monograma geométrico "P": haste e meia-lua sobre quadrado Deep Ochre. */
 export function BrandMark() {
   const { theme } = useTheme();
   const { accent, onAccent } = theme.colors;
@@ -15,7 +15,7 @@ export function BrandMark() {
 }
 
 const styles = StyleSheet.create({
-  mark: { width: 34, height: 34, borderRadius: 8 },
+  mark: { width: 34, height: 34, borderRadius: 4 },
   stem: { position: 'absolute', left: 10, top: 8, width: 4, height: 18 },
   bowl: {
     position: 'absolute',

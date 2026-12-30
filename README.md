@@ -28,7 +28,7 @@ Expected: the app opens on the group list in English (or your system language) w
 
 ## Features
 
-- **Warm Paper & Burgundy UI**: 2-step expense wizard with numeric keypad and live split preview, central `+` tab bar, search by description, two columns on wide screens, light and dark themes (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Stone Paper & Ochre UI**: 2-step expense wizard with numeric keypad and live split preview, central `+` tab bar, search by description, two columns on wide screens, light and dark themes (Bricolage Grotesque / DM Sans / Azeret Mono).
 - **Verify before paying**: each suggested transfer has a receipt with issuer, amount, expiry and integrity code; copying the receipt or the Pix code requires confirming who receives.
 - Add a person without leaving the expense draft; phone, CPF and CNPJ Pix keys are formatted as typed values are saved.
 - JSON import shows a preview (trip, currency, counts, integrity code) before writing anything.

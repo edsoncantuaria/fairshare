@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 3,
     alignSelf: 'flex-start',
   },
   text: {

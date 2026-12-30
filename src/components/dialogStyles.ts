@@ -4,7 +4,7 @@ import type { Theme } from '../theme/theme';
 /** Estilos dos formulários dentro de AppModal. */
 export function makeDialogStyles({ colors, font, radius }: Theme) {
   return StyleSheet.create({
-    title: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.5, color: colors.ink },
+    title: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.55, color: colors.ink },
     label: {
       fontFamily: font.monoSemiBold,
       fontSize: 11,

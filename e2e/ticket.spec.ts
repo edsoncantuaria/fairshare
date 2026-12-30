@@ -39,7 +39,7 @@ test.describe('route stop card & night mode', () => {
       .click();
     await expect(page.getByTestId('suggested-transfer-0')).toBeVisible();
 
-    // Night mode: pin inner fill matches dark surface (#1D1A17 => rgb(29,26,23))
+    // Night mode: pin inner fill matches dark surface (#1E1B16 => rgb(30,27,22))
     await page
       .getByRole('tab', { name: /Settings/i })
       .first()
@@ -50,6 +50,6 @@ test.describe('route stop card & night mode', () => {
     const pin = page.getByTestId('route-stop-pin').first();
     await expect(pin).toBeVisible();
     const bg = await pin.evaluate((el) => window.getComputedStyle(el).backgroundColor);
-    expect(bg.replace(/\s/g, '')).toMatch(/rgb\(29,26,23\)/);
+    expect(bg.replace(/\s/g, '')).toMatch(/rgb\(30,27,22\)/);
   });
 });

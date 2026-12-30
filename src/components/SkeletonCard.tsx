@@ -27,17 +27,17 @@ export function SkeletonCard({ lines = 2 }: { lines?: number }) {
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 4,
     padding: 18,
     gap: 12,
   },
   barShort: {
     height: 12,
     width: '35%',
-    borderRadius: 6,
+    borderRadius: 3,
   },
   barLong: {
     height: 18,
-    borderRadius: 8,
+    borderRadius: 3,
   },
 });

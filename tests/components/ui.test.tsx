@@ -21,7 +21,7 @@ function renderWithTheme(ui: React.ReactElement) {
 describe('RouteStopCard', () => {
   it('renders stop card with colored pin and content', () => {
     const { getByText, getByTestId } = renderWithTheme(
-      <RouteStopCard testID="stop" pinColor="#6D28D9">
+      <RouteStopCard testID="stop" pinColor="#9A5B13">
         <Text>Pousada</Text>
       </RouteStopCard>,
     );
@@ -88,7 +88,7 @@ describe('NumericKeypad', () => {
 describe('AvatarTag', () => {
   it('renders initials and name', () => {
     const { getByText } = renderWithTheme(
-      <AvatarTag name="Ana Beatriz" color="#6D28D9" showName />,
+      <AvatarTag name="Ana Beatriz" color="#9A5B13" showName />,
     );
     expect(getByText('AB')).toBeTruthy();
     expect(getByText('Ana Beatriz')).toBeTruthy();
@@ -129,7 +129,7 @@ describe('ExpenseSplitPreview', () => {
       <ExpenseSplitPreview
         title="Split preview"
         lines={[
-          { name: 'Alice', amount: '$10.00', color: '#6D28D9' },
+          { name: 'Alice', amount: '$10.00', color: '#9A5B13' },
           { name: 'Bob', amount: '$10.00', color: '#0284C7' },
         ]}
         emptyLabel="None"
@@ -258,7 +258,7 @@ describe('TabIcon', () => {
     const { getByTestId } = renderWithTheme(
       <View>
         {TAB_ICON_NAMES.map((name) => (
-          <TabIcon key={name} name={name} color="#6D28D9" />
+          <TabIcon key={name} name={name} color="#9A5B13" />
         ))}
       </View>,
     );

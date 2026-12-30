@@ -159,7 +159,7 @@ describe('export/import', () => {
     const groupWithPix: Group = {
       ...group,
       members: [
-        { id: 'a', name: 'Alice', color: '#6D28D9', pixKey: 'alice@email.com' },
+        { id: 'a', name: 'Alice', color: '#9A5B13', pixKey: 'alice@email.com' },
         { id: 'b', name: 'Bob', color: '#0284C7' },
       ],
     };

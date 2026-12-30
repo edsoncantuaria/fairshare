@@ -28,7 +28,7 @@ Salida esperada: la app abre en la lista de grupos en el idioma del sistema, sin
 
 ## Funcionalidades
 
-- **Diseño Warm Paper & Burgundy**: gasto en 2 pasos con teclado numérico y vista previa en vivo, barra inferior con `+` central, búsqueda por descripción, dos columnas en pantallas anchas, temas claro y oscuro (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Diseño Stone Paper & Ochre**: gasto en 2 pasos con teclado numérico y vista previa en vivo, barra inferior con `+` central, búsqueda por descripción, dos columnas en pantallas anchas, temas claro y oscuro (Bricolage Grotesque / DM Sans / Azeret Mono).
 - **Verificar antes de pagar**: cada transferencia sugerida tiene un recibo con emisor, importe, validez y código de integridad; copiar el recibo o el Pix exige confirmar quién recibe.
 - Añade una persona sin perder el borrador del gasto; las claves Pix de teléfono, CPF y CNPJ se formatean.
 - La importación JSON muestra una vista previa (viaje, moneda, cantidades, código de integridad) antes de guardar.

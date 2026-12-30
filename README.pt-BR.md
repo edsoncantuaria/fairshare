@@ -28,7 +28,7 @@ Saída esperada: o app abre na lista de grupos no idioma do sistema, sem login.
 
 ## Recursos
 
-- **Visual Warm Paper & Burgundy**: despesa em 2 passos com teclado numérico e prévia ao vivo, barra inferior com `+` central, busca por descrição, duas colunas em telas largas, temas claro e escuro (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Visual Stone Paper & Ochre**: despesa em 2 passos com teclado numérico e prévia ao vivo, barra inferior com `+` central, busca por descrição, duas colunas em telas largas, temas claro e escuro (Bricolage Grotesque / DM Sans / Azeret Mono).
 - **Conferir antes de pagar**: cada transferência sugerida tem um comprovante com emissor, valor, validade e código de integridade; copiar o comprovante ou o Pix exige confirmar quem recebe.
 - Adicione uma pessoa sem perder o rascunho da despesa; chaves Pix de telefone, CPF e CNPJ são formatadas.
 - A importação JSON mostra uma prévia (viagem, moeda, contagens, código de integridade) antes de gravar.

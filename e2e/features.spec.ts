@@ -104,7 +104,7 @@ test('previews a notebook before importing it from the home screen', async ({ pa
       name: 'Imported Trip',
       baseCurrency: 'EUR',
       members: [
-        { id: 'a', name: 'Ana', color: '#882144' },
+        { id: 'a', name: 'Ana', color: '#9A5B13' },
         { id: 'b', name: 'Bia', color: '#0369A1' },
       ],
       createdAt: stamp,
