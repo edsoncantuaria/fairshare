@@ -1,6 +1,6 @@
 # Legal notes
 
-Fairshare is a local expense-splitting notebook. It does not provide financial, tax, legal, or banking advice.
+Pario is a local expense-splitting notebook. It does not provide financial, tax, legal, or banking advice.
 
 - Data is stored on the device (local storage / SQLite when available). There is no server and no account.
 - Receipt photos, when used, stay on the device.

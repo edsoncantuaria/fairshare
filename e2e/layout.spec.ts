@@ -4,6 +4,7 @@ const viewports = [
   { name: '360x800', width: 360, height: 800 },
   { name: '390x844', width: 390, height: 844 },
   { name: '768x1024', width: 768, height: 1024 },
+  { name: '1440x900', width: 1440, height: 900 },
 ];
 
 async function createGroup(page: Page) {
@@ -18,7 +19,9 @@ async function createGroup(page: Page) {
 
 async function getTabBarTop(page: Page): Promise<number> {
   return page.evaluate(() => {
-    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const tabs = Array.from(document.querySelectorAll('[data-testid^="tab-icon-"]'))
+      .map((icon) => icon.closest('[role="tab"]'))
+      .filter((tab): tab is Element => tab !== null);
     if (tabs.length === 0) return window.innerHeight;
     let el: HTMLElement | null = tabs[0] as HTMLElement;
     for (let i = 0; i < 8 && el; i++) {

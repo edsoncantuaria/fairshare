@@ -55,6 +55,7 @@ async function addExpense(
   if (data.category) {
     await form.getByRole('button', { name: data.category, exact: true }).click();
   }
+  await form.getByRole('button', { name: '2. Split', exact: true }).click();
   await form.getByRole('button', { name: data.payer, exact: true }).click();
   if (data.participants) {
     const all = ['Alice', 'Bob', 'Cara', 'Dan'];
@@ -82,7 +83,7 @@ async function addExpense(
   await expect(page.getByText(data.description).first()).toBeVisible();
 }
 
-test.describe('Fairshare full flow', () => {
+test.describe('Pario full flow', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('complete trip flow: expenses, balances, settlement, export/import, i18n, theme', async ({
@@ -108,6 +109,7 @@ test.describe('Fairshare full flow', () => {
     });
 
     await goTab(page, 'Settings');
+    await page.getByRole('tab', { name: 'Members & Rates' }).click();
     await page.getByLabel('Currency', { exact: true }).fill('USD');
     await page.getByLabel('1 USD = ? EUR').fill('0.9');
     await page.getByRole('button', { name: 'Save', exact: true }).first().click();
@@ -174,12 +176,13 @@ test.describe('Fairshare full flow', () => {
 
     // Export JSON
     await goTab(page, 'Settings');
+    await page.getByRole('tab', { name: 'Backup' }).click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Export notebook (JSON)' }).click(),
     ]);
     const suggested = download.suggestedFilename();
-    expect(suggested).toContain('fairshare');
+    expect(suggested).toContain('pario');
     const downloadPath = await download.path();
     expect(downloadPath).toBeTruthy();
 
@@ -188,11 +191,13 @@ test.describe('Fairshare full flow', () => {
     const json = await fs.readFile(downloadPath!, 'utf8');
     await page.getByRole('button', { name: 'Import notebook (JSON)' }).click();
     await page.getByRole('textbox', { name: 'Import notebook (JSON)' }).fill(json);
-    await page.getByRole('button', { name: /^(Import|Confirm)$/ }).click();
+    await expect(page.getByTestId('import-preview')).toContainText(/PR-[0-9A-F]{4}-[0-9A-F]{4}/);
+    await page.getByRole('button', { name: 'Confirm & import', exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Import notebook (JSON)' })).not.toBeVisible();
     await expect(page.getByText('Notebook imported')).toBeVisible();
 
     // Language switch
+    await page.getByRole('tab', { name: 'General', exact: true }).click();
     await page.getByRole('button', { name: 'Português (Brasil)' }).click();
     await expect(page.getByText('Ajustes').first()).toBeVisible();
     await page.getByRole('button', { name: 'Español' }).click();

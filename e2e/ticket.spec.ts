@@ -22,6 +22,7 @@ test.describe('route stop card & night mode', () => {
       .click();
     await page.getByLabel('Description').fill('Dinner');
     await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('50.00');
+    await page.getByRole('button', { name: '2. Split', exact: true }).click();
     await page.getByRole('button', { name: 'Alice', exact: true }).click();
     await page.getByRole('button', { name: 'Save to route', exact: true }).click();
     await expect(page.getByText('Dinner').first()).toBeVisible();
@@ -38,7 +39,7 @@ test.describe('route stop card & night mode', () => {
       .click();
     await expect(page.getByTestId('suggested-transfer-0')).toBeVisible();
 
-    // Night mode: pin inner fill matches dark surface (#1D1830 => rgb(29,24,48))
+    // Night mode: pin inner fill matches dark surface (#1D1A17 => rgb(29,26,23))
     await page
       .getByRole('tab', { name: /Settings/i })
       .first()
@@ -49,6 +50,6 @@ test.describe('route stop card & night mode', () => {
     const pin = page.getByTestId('route-stop-pin').first();
     await expect(pin).toBeVisible();
     const bg = await pin.evaluate((el) => window.getComputedStyle(el).backgroundColor);
-    expect(bg.replace(/\s/g, '')).toMatch(/rgb\(29,24,48\)/);
+    expect(bg.replace(/\s/g, '')).toMatch(/rgb\(29,26,23\)/);
   });
 });

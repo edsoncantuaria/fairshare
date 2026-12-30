@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Fairshare",
+    "name": "Pario",
     "tagline": "Divida despesas da viagem e acerte as contas."
   },
   "nav": {
@@ -52,17 +52,17 @@
     "choose": "Idioma"
   },
   "onboarding": {
-    "title": "Fairshare",
+    "title": "Pario",
     "badge": "Sem conta · Offline",
     "eyebrow": "Caderno de viagem",
-    "headline": "Eu divido a viagem sem brigar por centavo.",
+    "headline": "Divida a viagem sem brigar por centavo.",
     "subtitle": "Tudo fica salvo no aparelho. Zero cadastro.",
     "createGroup": "Criar primeira viagem",
     "importGroup": "Importar caderno (JSON)",
     "welcome": "Bem-vindo"
   },
   "trips": {
-    "title": "Minhas viagens",
+    "title": "Viagens",
     "subtitle_one": "{{count}} caderno salvo no aparelho.",
     "subtitle_other": "{{count}} cadernos salvos no aparelho.",
     "newButton": "+ Nova",
@@ -78,7 +78,7 @@
     "eyebrow": "A rota",
     "stops_one": "{{count}} parada",
     "stops_other": "{{count}} paradas",
-    "myBalance": "Meu saldo",
+    "myBalance": "Saldo do membro",
     "allBalances": "Saldos de todos",
     "balanceInfoTitle": "Como funciona o saldo",
     "balanceInfoBody": "Mostra quanto cada pessoa pagou menos o que consumiu, já considerando acertos registrados.",
@@ -92,7 +92,10 @@
     "peopleCount_other": "{{count}} pessoas",
     "firstStopCta": "Adicionar primeira parada",
     "noFilteredStops": "Nenhuma parada com este filtro",
-    "clearFilters": "Limpar filtros"
+    "clearFilters": "Limpar filtros",
+    "searchLabel": "Buscar gastos",
+    "searchPlaceholder": "Buscar por descrição...",
+    "clearSearch": "Limpar busca de gastos"
   },
   "group": {
     "title": "Viagem",
@@ -135,7 +138,7 @@
     "amount": "Valor",
     "amountSection": "Valor do gasto",
     "paidBy": "Quem pagou",
-    "participants": "Participantes",
+    "participants": "Dividir entre",
     "splitMode": "Como dividir",
     "equal": "Igual",
     "parts": "Partes",
@@ -143,7 +146,7 @@
     "percentages": "%",
     "perPerson": "por pessoa",
     "preview": "Prévia ao vivo",
-    "rememberSplit": "Lembrar minha última divisão",
+    "rememberSplit": "Lembrar última divisão",
     "rememberSplitHint": "Reaproveita este modo no próximo gasto.",
     "notePlaceholder": "Algum detalhe para lembrar depois...",
     "saveToRoute": "Salvar na rota",
@@ -174,13 +177,16 @@
     "photoAdded": "Foto anexada",
     "photoWebHint": "Escolha um arquivo de imagem",
     "editTitle": "Editar despesa",
-    "deleted": "Gasto apagado"
+    "deleted": "Gasto apagado",
+    "stepDetails": "1. Detalhes",
+    "stepSplit": "2. Divisão",
+    "continue": "Continuar para a divisão"
   },
   "settle": {
     "title": "Acerto",
     "eyebrow": "Fim da rota",
     "headline": "Quem deve a quem",
-    "myCurrentBalance": "Meu saldo atual",
+    "myCurrentBalance": "Saldo atual",
     "minTransfersHint_one": "Menor caminho possível: apenas {{count}} transferência fecha a conta.",
     "minTransfersHint_other": "Menor caminho possível: apenas {{count}} transferências fecham a conta.",
     "suggested": "Transferências sugeridas",
@@ -196,7 +202,7 @@
     "remainingBadge": "Falta {{amount}}",
     "paidBadge": "Pago",
     "copyPix": "Copiar Pix",
-    "copied": "Copiei",
+    "copied": "Copiado",
     "pixKeyPlaceholder": "Chave Pix (e-mail, CPF, telefone...)",
     "savePixKey": "Salvar chave",
     "noPixKey": "Sem chave Pix cadastrada",
@@ -212,7 +218,9 @@
     "transferCount_plural": "{{count}} transferências",
     "paid": "Pago",
     "deleteTitle": "Excluir pagamento",
-    "deleteMessage": "Isso vai remover o pagamento registrado. Não dá para desfazer."
+    "deleteMessage": "Isso vai remover o pagamento registrado. Não dá para desfazer.",
+    "verifyShare": "Verificar e compartilhar",
+    "stamp": "Quitado"
   },
   "reports": {
     "title": "Resumo",
@@ -246,7 +254,10 @@
     "deleteMessage": "Pessoas com gastos não podem ser removidas. Remova os gastos delas primeiro.",
     "minMembers": "A viagem precisa de pelo menos 2 pessoas.",
     "maxMembers": "A viagem pode ter no máximo 30 pessoas.",
-    "duplicateName": "Já existe uma pessoa com esse nome."
+    "duplicateName": "Já existe uma pessoa com esse nome.",
+    "addNew": "+ Adicionar membro",
+    "addTitle": "Adicionar membro",
+    "nameRequired": "Informe um nome."
   },
   "currencies": {
     "title": "Câmbio manual",
@@ -280,7 +291,10 @@
     "deleteTripHint": "Remove {{name}} e os {{count}} gastos deste aparelho.",
     "about": "Sobre",
     "version": "Versão",
-    "dataLocal": "Seus dados ficam só neste aparelho."
+    "dataLocal": "Seus dados ficam só neste aparelho.",
+    "tabGeneral": "Geral",
+    "tabMembers": "Membros e câmbio",
+    "tabBackup": "Backup"
   },
   "importExport": {
     "title": "Exportar / Importar",
@@ -289,13 +303,18 @@
     "exported": "Caderno exportado",
     "imported": "Caderno importado",
     "importError": "Não foi possível importar este arquivo",
-    "invalidFile": "Este arquivo não é um caderno Fairshare válido.",
+    "invalidFile": "Este arquivo não é um caderno Pario válido.",
     "duplicatesFound": "Alguns itens já existiam e foram ignorados.",
     "importConfirmTitle": "Importar caderno",
     "importConfirmMessage": "Isso vai mesclar o caderno nesta viagem. Itens duplicados serão ignorados.",
     "summaryCopied": "Resumo copiado",
     "csvExported": "CSV exportado",
-    "pdfExported": "PDF pronto"
+    "pdfExported": "PDF pronto",
+    "confirmImport": "Confirmar e importar",
+    "preview": "Prévia do caderno",
+    "expenses": "Gastos",
+    "integrityCode": "Código de integridade",
+    "otherTrip": "Este caderno é de outra viagem."
   },
   "categories": {
     "food": "Alimentação",
@@ -324,5 +343,28 @@
     "balanceNegative": "{{name}} deve {{amount}}",
     "balanceZero": "{{name}} está quite",
     "receiptPhoto": "Foto do recibo"
+  },
+  "receipt": {
+    "title": "Comprovante verificável",
+    "issuer": "Emissor",
+    "payer": "Pagador",
+    "receiver": "Recebedor",
+    "validUntil": "Válido até",
+    "code": "Código",
+    "confirmDigits": "Digite os últimos 4 dígitos da chave Pix ou telefone de {{name}}.",
+    "confirmName": "Digite o nome do recebedor ({{name}}) para confirmar.",
+    "copyText": "Copiar comprovante"
+  },
+  "toast": {
+    "tripCreated": "Viagem criada",
+    "expenseAdded": "Gasto adicionado",
+    "expenseUpdated": "Gasto atualizado",
+    "expenseDeleted": "Gasto excluído",
+    "paymentRecorded": "Pagamento registrado",
+    "pixSaved": "Chave Pix salva",
+    "pixCopied": "Código Pix copiado",
+    "receiptCopied": "Comprovante copiado",
+    "memberAdded": "Membro adicionado",
+    "copyFailed": "Não foi possível copiar"
   }
 }

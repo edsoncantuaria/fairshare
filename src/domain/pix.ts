@@ -90,7 +90,7 @@ export function buildPixPayload(input: PixPayloadInput): string {
     parts.push(tlv('54', `${major}.${minor}`));
   }
 
-  const name = sanitizePixText(input.merchantName, 25, 'FAIRSHARE');
+  const name = sanitizePixText(input.merchantName, 25, 'PARIO');
   const city = sanitizePixText(input.merchantCity ?? 'BRASIL', 15, 'BRASIL');
   const txid = sanitizePixTxid(input.txid);
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { View, Text, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,10 @@ import { MembersCard } from '../../../src/settings/MembersCard';
 import { RatesCard } from '../../../src/settings/RatesCard';
 import { ImportExportCard } from '../../../src/settings/ImportExportCard';
 import { DeleteGroupCard } from '../../../src/settings/DeleteGroupCard';
+import { Columns } from '../../../src/components/Columns';
+
+const TABS = ['General', 'Members', 'Backup'] as const;
+type SettingsTab = (typeof TABS)[number];
 
 export default function GroupSettingsScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
@@ -22,7 +26,7 @@ export default function GroupSettingsScreen() {
   const expenses = useMemo(() => expensesByGroup[id ?? ''] ?? [], [expensesByGroup, id]);
   const settlements = useMemo(() => settlementsByGroup[id ?? ''] ?? [], [settlementsByGroup, id]);
   const rates = useMemo(() => ratesByGroup[id ?? ''] ?? {}, [ratesByGroup, id]);
-  const [message, setMessage] = useState('');
+  const [tab, setTab] = useState<SettingsTab>('General');
 
   useEffect(() => {
     if (id) void loadGroup(id);
@@ -56,40 +60,70 @@ export default function GroupSettingsScreen() {
           </Text>
         </View>
 
-        <ThemeCard styles={styles} theme={theme} />
-        <LanguageCard group={group} styles={styles} />
-        <RatesCard
-          group={group}
-          rates={rates}
-          styles={styles}
-          theme={theme}
-          onMessage={setMessage}
-        />
-        <MembersCard
-          group={group}
-          expenses={expenses}
-          settlements={settlements}
-          styles={styles}
-          theme={theme}
-          onMessage={setMessage}
-        />
-
-        <View style={styles.offlineCard}>
-          <Text style={styles.offlineTitle}>{t('settings.offlineTitle')}</Text>
-          <Text style={styles.offlineBody}>{t('settings.offlineBody')}</Text>
+        <View style={styles.subTabs} accessibilityRole="tablist">
+          {TABS.map((key) => {
+            const active = tab === key;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                aria-selected={active}
+                accessibilityState={{ selected: active }}
+                onPress={() => setTab(key)}
+                style={[styles.subTab, active && styles.subTabActive]}
+              >
+                <Text style={[styles.subTabText, active && styles.subTabTextActive]}>
+                  {t(`settings.tab${key}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <ImportExportCard
-          group={group}
-          expenses={expenses}
-          settlements={settlements}
-          rates={rates}
-          message={message}
-          styles={styles}
-          theme={theme}
-          onMessage={setMessage}
-        />
-        <DeleteGroupCard group={group} expenseCount={expenses.length} styles={styles} />
+        {tab === 'General' ? (
+          <Columns
+            left={<LanguageCard group={group} styles={styles} />}
+            right={
+              <>
+                <ThemeCard styles={styles} theme={theme} />
+                <DeleteGroupCard group={group} expenseCount={expenses.length} styles={styles} />
+              </>
+            }
+          />
+        ) : null}
+        {tab === 'Members' ? (
+          <Columns
+            left={
+              <MembersCard
+                group={group}
+                expenses={expenses}
+                settlements={settlements}
+                styles={styles}
+                theme={theme}
+              />
+            }
+            right={<RatesCard group={group} rates={rates} styles={styles} theme={theme} />}
+          />
+        ) : null}
+        {tab === 'Backup' ? (
+          <Columns
+            left={
+              <ImportExportCard
+                group={group}
+                expenses={expenses}
+                settlements={settlements}
+                rates={rates}
+                styles={styles}
+              />
+            }
+            right={
+              <View style={styles.offlineCard}>
+                <Text style={styles.offlineTitle}>{t('settings.offlineTitle')}</Text>
+                <Text style={styles.offlineBody}>{t('settings.offlineBody')}</Text>
+              </View>
+            }
+          />
+        ) : null}
         <View testID="screen-content-end" style={{ height: 1 }} />
       </ScrollView>
     </SafeAreaView>

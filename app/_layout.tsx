@@ -13,6 +13,8 @@ import { AzeretMono_400Regular, AzeretMono_600SemiBold } from '@expo-google-font
 import { ThemeProvider, useTheme } from '../src/theme/ThemeContext';
 import { AppStoreProvider } from '../src/store/appStore';
 import { initI18n } from '../src/i18n';
+import { ToastProvider } from '../src/components/ToastContext';
+import { lightTheme } from '../src/theme/theme';
 import { View, ActivityIndicator } from 'react-native';
 
 initI18n();
@@ -57,10 +59,10 @@ export default function RootLayout() {
           flex: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#F5F3FA',
+          backgroundColor: lightTheme.colors.bg,
         }}
       >
-        <ActivityIndicator color="#6D28D9" />
+        <ActivityIndicator color={lightTheme.colors.accent} />
       </View>
     );
   }
@@ -68,7 +70,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <AppStoreProvider>
-        <RootStack />
+        <ToastProvider>
+          <RootStack />
+        </ToastProvider>
       </AppStoreProvider>
     </ThemeProvider>
   );

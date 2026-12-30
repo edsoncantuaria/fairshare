@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SUPPORTED_LANGUAGES } from '../i18n';
 import { useAppStore } from '../store/appStore';
@@ -36,27 +36,25 @@ export function LanguageCard({ group, styles }: { group: Group; styles: Settings
       </View>
 
       <Text style={[styles.sectionLabel, { marginTop: 6 }]}>{t('currencies.base')}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {CURRENCIES.map((c) => {
-            const active = group.baseCurrency === c;
-            return (
-              <Pressable
-                key={c}
-                accessibilityRole="button"
-                accessibilityLabel={c}
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  void updateGroup({ ...group, baseCurrency: c });
-                }}
-                style={[styles.chip, active && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{c}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </ScrollView>
+      <View style={styles.wrapRow}>
+        {CURRENCIES.map((c) => {
+          const active = group.baseCurrency === c;
+          return (
+            <Pressable
+              key={c}
+              accessibilityRole="button"
+              accessibilityLabel={c}
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                void updateGroup({ ...group, baseCurrency: c });
+              }}
+              style={[styles.chip, active && styles.chipActive]}
+            >
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>{c}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

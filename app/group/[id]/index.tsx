@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, Modal, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, TextInput, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,11 @@ import { RouteBadge } from '../../../src/components/RouteBadge';
 import { AvatarTag } from '../../../src/components/AvatarTag';
 import { ConfirmModal } from '../../../src/components/ConfirmModal';
 import { SkeletonCard } from '../../../src/components/SkeletonCard';
+import { AppModal } from '../../../src/components/AppModal';
+import { Columns } from '../../../src/components/Columns';
+import { PressScale } from '../../../src/components/PressScale';
+import { useToast } from '../../../src/components/ToastContext';
+import { SHELL_MAX_WIDTH } from '../../../src/hooks/useWideLayout';
 
 export default function GroupRouteScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
@@ -28,6 +33,8 @@ export default function GroupRouteScreen() {
     deleteExpense,
   } = useAppStore();
   const router = useRouter();
+  const showToast = useToast();
+  const [query, setQuery] = useState('');
   const group = groups.find((g) => g.id === id);
   const expenses = useMemo(() => expensesByGroup[id ?? ''] ?? [], [expensesByGroup, id]);
   const settlements = useMemo(() => settlementsByGroup[id ?? ''] ?? [], [settlementsByGroup, id]);
@@ -62,12 +69,14 @@ export default function GroupRouteScreen() {
   }, [expenses]);
 
   const filteredExpenses = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return [...expenses].reverse().filter((e) => {
+      if (q && !e.description.toLowerCase().includes(q)) return false;
       if (personFilter !== 'all' && e.payerId !== personFilter) return false;
       if (categoryFilter !== 'all' && e.category !== categoryFilter) return false;
       return true;
     });
-  }, [expenses, personFilter, categoryFilter]);
+  }, [expenses, personFilter, categoryFilter, query]);
 
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const locale = i18n.language;
@@ -119,6 +128,7 @@ export default function GroupRouteScreen() {
     if (!pendingDelete || !id) return;
     await deleteExpense(pendingDelete, id);
     setPendingDelete(null);
+    showToast(t('toast.expenseDeleted'));
   };
 
   return (
@@ -148,325 +158,373 @@ export default function GroupRouteScreen() {
           </View>
         </View>
 
-        <View style={styles.heroCard}>
-          <View style={styles.heroAccentBar} />
-          <View style={styles.heroTopRow}>
-            <View style={styles.segmentedTrack}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('route.myBalance')}
-                accessibilityState={{ selected: heroTab === 'me' }}
-                onPress={() => setHeroTab('me')}
-                style={[styles.segmentBtn, heroTab === 'me' && styles.segmentBtnActive]}
-              >
-                <Text style={[styles.segmentText, heroTab === 'me' && styles.segmentTextActive]}>
-                  {t('route.myBalance')}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('route.allBalances')}
-                accessibilityState={{ selected: heroTab === 'all' }}
-                onPress={() => setHeroTab('all')}
-                style={[styles.segmentBtn, heroTab === 'all' && styles.segmentBtnActive]}
-              >
-                <Text style={[styles.segmentText, heroTab === 'all' && styles.segmentTextActive]}>
-                  {t('route.allBalances')}
-                </Text>
-              </Pressable>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('route.balanceInfoTitle')}
-              onPress={() => setShowInfo(true)}
-              style={styles.infoButton}
-            >
-              <Text style={styles.infoIcon}>i</Text>
-            </Pressable>
-          </View>
-
-          {heroTab === 'me' ? (
-            <View style={styles.heroBody}>
-              <View style={styles.heroLabelRow}>
-                <Text style={styles.sectionLabel}>{group.members[0]?.name ?? t('common.you')}</Text>
-                <RouteBadge label={myBadgeLabel} tone={myTone} />
-              </View>
-              <Text style={[styles.heroAmount, { color: myAmountColor }]} accessibilityRole="text">
-                {formatMinor(Math.abs(myNet), group.baseCurrency, locale)}
-              </Text>
-              <Text style={styles.metaMono}>
-                {t('route.groupTotal')}: {formatMinor(total, group.baseCurrency, locale)}
-              </Text>
-              {suggestions.length > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('route.seeSettlements', { count: suggestions.length })}
-                  onPress={() => router.push(`/group/${id}/settle`)}
-                  style={styles.inlineLink}
-                >
-                  <Text style={styles.inlineLinkText}>
-                    {t('route.seeSettlements', { count: suggestions.length })}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : (
-            <View style={styles.allBalancesList}>
-              {balances?.balances.map((b, idx) => {
-                const member = group.members.find((m) => m.id === b.memberId);
-                const name = member?.name ?? b.memberId;
-                const net = b.netMinor;
-                const tone = net > 0 ? 'receive' : net < 0 ? 'owe' : 'settled';
-                const label =
-                  net > 0 ? t('group.receives') : net < 0 ? t('group.owes') : t('group.settled');
-                const amountColor =
-                  net > 0
-                    ? theme.colors.receiveText
-                    : net < 0
-                      ? theme.colors.oweText
-                      : theme.colors.muted;
-                return (
-                  <View
-                    key={b.memberId}
-                    style={[styles.balanceRow, idx > 0 && styles.balanceRowBorder]}
-                    accessibilityLabel={`${name} ${label} ${formatMinor(Math.abs(net), group.baseCurrency, locale)}`}
-                  >
-                    <View style={styles.balanceLeft}>
-                      <AvatarTag
-                        name={name}
-                        color={member?.color ?? theme.colors.accent}
-                        size={30}
-                      />
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <Text style={styles.memberName} numberOfLines={1}>
-                          {name}
-                        </Text>
-                        <RouteBadge label={label} tone={tone} />
-                      </View>
-                    </View>
-                    <Text style={[styles.balanceAmount, { color: amountColor }]}>
-                      {formatMinor(net, group.baseCurrency, locale)}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
-
-        <View style={styles.routeHeader}>
-          <Text style={styles.sectionLabel}>
-            {t('route.eyebrow')} · {t('route.stops', { count: expenses.length })}
-          </Text>
-          <Text style={styles.metaMono}>{formatMinor(total, group.baseCurrency, locale)}</Text>
-        </View>
-
-        {expenses.length > 0 ? (
-          <View style={styles.filterGroup}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.filterRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('route.allPeople')}
-                  accessibilityState={{ selected: personFilter === 'all' }}
-                  onPress={() => setPersonFilter('all')}
-                  style={[styles.filterPill, personFilter === 'all' && styles.filterPillActive]}
-                >
-                  <Text
-                    style={[
-                      styles.filterPillText,
-                      personFilter === 'all' && styles.filterPillTextActive,
-                    ]}
-                  >
-                    {t('route.allPeople')}
-                  </Text>
-                </Pressable>
-                {group.members.map((m) => {
-                  const active = personFilter === m.id;
-                  return (
-                    <Pressable
-                      key={m.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={m.name}
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setPersonFilter(active ? 'all' : m.id)}
-                      style={[styles.filterPill, active && styles.filterPillActive]}
-                    >
-                      <AvatarTag name={m.name} color={m.color} size={22} />
-                      <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
-                        {m.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
-
-            {categoriesPresent.length > 1 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={styles.filterRow}>
+        <Columns
+          left={
+            <View style={styles.heroCard}>
+              <View style={styles.heroTopRow}>
+                <View style={styles.segmentedTrack}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('route.allCategories')}
-                    accessibilityState={{ selected: categoryFilter === 'all' }}
-                    onPress={() => setCategoryFilter('all')}
-                    style={[styles.filterPill, categoryFilter === 'all' && styles.filterPillActive]}
+                    accessibilityLabel={t('route.myBalance')}
+                    accessibilityState={{ selected: heroTab === 'me' }}
+                    onPress={() => setHeroTab('me')}
+                    style={[styles.segmentBtn, heroTab === 'me' && styles.segmentBtnActive]}
                   >
                     <Text
-                      style={[
-                        styles.filterPillText,
-                        categoryFilter === 'all' && styles.filterPillTextActive,
-                      ]}
+                      style={[styles.segmentText, heroTab === 'me' && styles.segmentTextActive]}
                     >
-                      {t('route.allCategories')}
+                      {t('route.myBalance')}
                     </Text>
                   </Pressable>
-                  {categoriesPresent.map((cat) => {
-                    const active = categoryFilter === cat;
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('route.allBalances')}
+                    accessibilityState={{ selected: heroTab === 'all' }}
+                    onPress={() => setHeroTab('all')}
+                    style={[styles.segmentBtn, heroTab === 'all' && styles.segmentBtnActive]}
+                  >
+                    <Text
+                      style={[styles.segmentText, heroTab === 'all' && styles.segmentTextActive]}
+                    >
+                      {t('route.allBalances')}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('route.balanceInfoTitle')}
+                  onPress={() => setShowInfo(true)}
+                  style={styles.infoButton}
+                >
+                  <Text style={styles.infoIcon}>i</Text>
+                </Pressable>
+              </View>
+
+              {heroTab === 'me' ? (
+                <View style={styles.heroBody}>
+                  <View style={styles.heroLabelRow}>
+                    <Text style={styles.sectionLabel}>
+                      {group.members[0]?.name ?? t('common.you')}
+                    </Text>
+                    <RouteBadge label={myBadgeLabel} tone={myTone} />
+                  </View>
+                  <Text
+                    style={[styles.heroAmount, { color: myAmountColor }]}
+                    accessibilityRole="text"
+                  >
+                    {formatMinor(Math.abs(myNet), group.baseCurrency, locale)}
+                  </Text>
+                  <Text style={styles.metaMono}>
+                    {t('route.groupTotal')}: {formatMinor(total, group.baseCurrency, locale)}
+                  </Text>
+                  {suggestions.length > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('route.seeSettlements', { count: suggestions.length })}
+                      onPress={() => router.push(`/group/${id}/settle`)}
+                      style={styles.inlineLink}
+                    >
+                      <Text style={styles.inlineLinkText}>
+                        {t('route.seeSettlements', { count: suggestions.length })}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : (
+                <View style={styles.allBalancesList}>
+                  {balances?.balances.map((b, idx) => {
+                    const member = group.members.find((m) => m.id === b.memberId);
+                    const name = member?.name ?? b.memberId;
+                    const net = b.netMinor;
+                    const tone = net > 0 ? 'receive' : net < 0 ? 'owe' : 'settled';
+                    const label =
+                      net > 0
+                        ? t('group.receives')
+                        : net < 0
+                          ? t('group.owes')
+                          : t('group.settled');
+                    const amountColor =
+                      net > 0
+                        ? theme.colors.receiveText
+                        : net < 0
+                          ? theme.colors.oweText
+                          : theme.colors.muted;
                     return (
-                      <Pressable
-                        key={cat}
-                        accessibilityRole="button"
-                        accessibilityLabel={t(`categories.${cat}`, { defaultValue: cat })}
-                        accessibilityState={{ selected: active }}
-                        onPress={() => setCategoryFilter(active ? 'all' : cat)}
-                        style={[styles.filterPill, active && styles.filterPillActive]}
+                      <View
+                        key={b.memberId}
+                        style={[styles.balanceRow, idx > 0 && styles.balanceRowBorder]}
+                        accessibilityLabel={`${name} ${label} ${formatMinor(Math.abs(net), group.baseCurrency, locale)}`}
                       >
-                        <Text
-                          style={[styles.filterPillText, active && styles.filterPillTextActive]}
-                        >
-                          {t(`categories.${cat}`, { defaultValue: cat })}
+                        <View style={styles.balanceLeft}>
+                          <AvatarTag
+                            name={name}
+                            color={member?.color ?? theme.colors.accent}
+                            size={30}
+                          />
+                          <View style={{ flex: 1, gap: 3 }}>
+                            <Text style={styles.memberName} numberOfLines={1}>
+                              {name}
+                            </Text>
+                            <RouteBadge label={label} tone={tone} />
+                          </View>
+                        </View>
+                        <Text style={[styles.balanceAmount, { color: amountColor }]}>
+                          {formatMinor(net, group.baseCurrency, locale)}
                         </Text>
-                      </Pressable>
+                      </View>
                     );
                   })}
                 </View>
-              </ScrollView>
-            ) : null}
-          </View>
-        ) : null}
+              )}
+            </View>
+          }
+          right={
+            <>
+              <View style={styles.routeHeader}>
+                <Text style={styles.sectionLabel}>
+                  {t('route.eyebrow')} · {t('route.stops', { count: expenses.length })}
+                </Text>
+                <Text style={styles.metaMono}>
+                  {formatMinor(total, group.baseCurrency, locale)}
+                </Text>
+              </View>
 
-        {expenses.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>{t('group.noExpenses')}</Text>
-            <Text style={styles.muted}>{t('group.noExpensesHint')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('route.firstStopCta')}
-              onPress={() => router.push(`/group/${id}/add`)}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryButtonText}>{t('route.firstStopCta')}</Text>
-            </Pressable>
-          </View>
-        ) : filteredExpenses.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>{t('route.noFilteredStops')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('route.clearFilters')}
-              onPress={() => {
-                setPersonFilter('all');
-                setCategoryFilter('all');
-              }}
-              style={styles.secondaryButton}
-            >
-              <Text style={styles.secondaryButtonText}>{t('route.clearFilters')}</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.routeList}>
-            {filteredExpenses.map((e, idx) => {
-              const payer = group.members.find((m) => m.id === e.payerId);
-              const payerName = payer?.name ?? '?';
-              const pinColor = payer?.color ?? theme.colors.accent;
-              return (
-                <RouteStopCard
-                  key={e.id}
-                  testID={`expense-${e.id}`}
-                  pinColor={pinColor}
-                  isFirst={idx === 0}
-                  isLast={idx === filteredExpenses.length - 1}
-                  accessibilityLabel={t('a11y.expenseItem', {
-                    description: e.description,
-                    amount: formatMinor(e.amountMinor, e.currency, locale),
-                  })}
-                  onPress={() => router.push(`/group/${id}/add?expenseId=${e.id}`)}
-                >
-                  <View style={styles.stopTop}>
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text style={styles.stopDesc}>{e.description}</Text>
-                      <Text style={styles.muted}>
-                        {t('route.paidByShort', { name: payerName })} ·{' '}
-                        {t(`categories.${e.category}`, { defaultValue: e.category })} ·{' '}
-                        {t('route.peopleCount', { count: e.participantIds.length })}
-                      </Text>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={styles.amountMono}>
-                        {formatMinor(e.amountMinor, e.currency, locale)}
-                      </Text>
-                      <Text style={styles.dateMono}>{e.date}</Text>
-                    </View>
-                  </View>
-                  <View style={styles.stopFooter}>
-                    <View style={styles.stopFooterLeft}>
-                      {e.photoUri ? (
-                        <RouteBadge
-                          label={t('expense.photoAdded')}
-                          tone="pending"
-                          showPrefix={false}
-                        />
-                      ) : null}
-                    </View>
-                    <View style={styles.stopActions}>
+              {expenses.length > 0 ? (
+                <View style={styles.filterGroup}>
+                  <View style={styles.searchRow}>
+                    <TextInput
+                      accessibilityLabel={t('route.searchLabel')}
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder={t('route.searchPlaceholder')}
+                      placeholderTextColor={theme.colors.muted}
+                      style={styles.searchInput}
+                    />
+                    {query ? (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${t('common.edit')} ${e.description}`}
-                        onPress={() => router.push(`/group/${id}/add?expenseId=${e.id}`)}
-                        style={styles.miniAction}
+                        accessibilityLabel={t('route.clearSearch')}
+                        onPress={() => setQuery('')}
+                        style={styles.searchClear}
                       >
-                        <Text style={styles.miniActionText}>{t('common.edit')}</Text>
+                        <Text style={styles.backIcon}>×</Text>
                       </Pressable>
+                    ) : null}
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={styles.filterRow}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${t('common.delete')} ${e.description}`}
-                        onPress={() => setPendingDelete(e.id)}
-                        style={[styles.miniAction, styles.miniActionDanger]}
+                        accessibilityLabel={t('route.allPeople')}
+                        accessibilityState={{ selected: personFilter === 'all' }}
+                        onPress={() => setPersonFilter('all')}
+                        style={[
+                          styles.filterPill,
+                          personFilter === 'all' && styles.filterPillActive,
+                        ]}
                       >
-                        <Text style={[styles.miniActionText, { color: theme.colors.dangerText }]}>
-                          {t('common.delete')}
+                        <Text
+                          style={[
+                            styles.filterPillText,
+                            personFilter === 'all' && styles.filterPillTextActive,
+                          ]}
+                        >
+                          {t('route.allPeople')}
                         </Text>
                       </Pressable>
+                      {group.members.map((m) => {
+                        const active = personFilter === m.id;
+                        return (
+                          <Pressable
+                            key={m.id}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            onPress={() => setPersonFilter(active ? 'all' : m.id)}
+                            style={[styles.filterPill, active && styles.filterPillActive]}
+                          >
+                            <AvatarTag name={m.name} color={m.color} size={22} decorative />
+                            <Text
+                              style={[styles.filterPillText, active && styles.filterPillTextActive]}
+                            >
+                              {m.name}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
                     </View>
-                  </View>
-                </RouteStopCard>
-              );
-            })}
-          </View>
-        )}
+                  </ScrollView>
 
-        <Modal
+                  {categoriesPresent.length > 1 ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                      <View style={styles.filterRow}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t('route.allCategories')}
+                          accessibilityState={{ selected: categoryFilter === 'all' }}
+                          onPress={() => setCategoryFilter('all')}
+                          style={[
+                            styles.filterPill,
+                            categoryFilter === 'all' && styles.filterPillActive,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.filterPillText,
+                              categoryFilter === 'all' && styles.filterPillTextActive,
+                            ]}
+                          >
+                            {t('route.allCategories')}
+                          </Text>
+                        </Pressable>
+                        {categoriesPresent.map((cat) => {
+                          const active = categoryFilter === cat;
+                          return (
+                            <Pressable
+                              key={cat}
+                              accessibilityRole="button"
+                              accessibilityLabel={t(`categories.${cat}`, { defaultValue: cat })}
+                              accessibilityState={{ selected: active }}
+                              onPress={() => setCategoryFilter(active ? 'all' : cat)}
+                              style={[styles.filterPill, active && styles.filterPillActive]}
+                            >
+                              <Text
+                                style={[
+                                  styles.filterPillText,
+                                  active && styles.filterPillTextActive,
+                                ]}
+                              >
+                                {t(`categories.${cat}`, { defaultValue: cat })}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </ScrollView>
+                  ) : null}
+                </View>
+              ) : null}
+
+              {expenses.length === 0 ? (
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>{t('group.noExpenses')}</Text>
+                  <Text style={styles.muted}>{t('group.noExpensesHint')}</Text>
+                  <PressScale
+                    accessibilityLabel={t('route.firstStopCta')}
+                    onPress={() => router.push(`/group/${id}/add`)}
+                    style={styles.primaryButton}
+                  >
+                    <Text style={styles.primaryButtonText}>{t('route.firstStopCta')}</Text>
+                  </PressScale>
+                </View>
+              ) : filteredExpenses.length === 0 ? (
+                <View style={styles.emptyCard}>
+                  <Text style={styles.emptyTitle}>{t('route.noFilteredStops')}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('route.clearFilters')}
+                    onPress={() => {
+                      setPersonFilter('all');
+                      setCategoryFilter('all');
+                      setQuery('');
+                    }}
+                    style={styles.secondaryButton}
+                  >
+                    <Text style={styles.secondaryButtonText}>{t('route.clearFilters')}</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={styles.routeList}>
+                  {filteredExpenses.map((e, idx) => {
+                    const payer = group.members.find((m) => m.id === e.payerId);
+                    const payerName = payer?.name ?? '?';
+                    const pinColor = payer?.color ?? theme.colors.accent;
+                    return (
+                      <RouteStopCard
+                        key={e.id}
+                        testID={`expense-${e.id}`}
+                        pinColor={pinColor}
+                        isFirst={idx === 0}
+                        isLast={idx === filteredExpenses.length - 1}
+                        accessibilityLabel={t('a11y.expenseItem', {
+                          description: e.description,
+                          amount: formatMinor(e.amountMinor, e.currency, locale),
+                        })}
+                        onPress={() => router.push(`/group/${id}/add?expenseId=${e.id}`)}
+                      >
+                        <View style={styles.stopTop}>
+                          <View style={{ flex: 1, paddingRight: 10 }}>
+                            <Text style={styles.stopDesc}>{e.description}</Text>
+                            <Text style={styles.muted}>
+                              {t('route.paidByShort', { name: payerName })} ·{' '}
+                              {t(`categories.${e.category}`, { defaultValue: e.category })} ·{' '}
+                              {t('route.peopleCount', { count: e.participantIds.length })}
+                            </Text>
+                          </View>
+                          <View style={{ alignItems: 'flex-end' }}>
+                            <Text style={styles.amountMono}>
+                              {formatMinor(e.amountMinor, e.currency, locale)}
+                            </Text>
+                            <Text style={styles.dateMono}>{e.date}</Text>
+                          </View>
+                        </View>
+                        <View style={styles.stopFooter}>
+                          <View style={styles.stopFooterLeft}>
+                            {e.photoUri ? (
+                              <RouteBadge
+                                label={t('expense.photoAdded')}
+                                tone="pending"
+                                showPrefix={false}
+                              />
+                            ) : null}
+                          </View>
+                          <View style={styles.stopActions}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t('common.edit')} ${e.description}`}
+                              onPress={() => router.push(`/group/${id}/add?expenseId=${e.id}`)}
+                              style={styles.miniAction}
+                            >
+                              <Text style={styles.miniActionText}>{t('common.edit')}</Text>
+                            </Pressable>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t('common.delete')} ${e.description}`}
+                              onPress={() => setPendingDelete(e.id)}
+                              style={[styles.miniAction, styles.miniActionDanger]}
+                            >
+                              <Text
+                                style={[styles.miniActionText, { color: theme.colors.dangerText }]}
+                              >
+                                {t('common.delete')}
+                              </Text>
+                            </Pressable>
+                          </View>
+                        </View>
+                      </RouteStopCard>
+                    );
+                  })}
+                </View>
+              )}
+            </>
+          }
+        />
+
+        <AppModal
+          label={t('route.balanceInfoTitle')}
           visible={showInfo}
-          transparent
-          animationType="none"
-          onRequestClose={() => setShowInfo(false)}
+          onClose={() => setShowInfo(false)}
+          maxWidth={440}
         >
-          <Pressable style={styles.modalOverlay} onPress={() => setShowInfo(false)}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>{t('route.balanceInfoTitle')}</Text>
-              <Text style={styles.muted}>{t('route.balanceInfoBody')}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.close')}
-                onPress={() => setShowInfo(false)}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonText}>{t('common.close')}</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Modal>
+          <Text style={styles.modalTitle}>{t('route.balanceInfoTitle')}</Text>
+          <Text style={styles.muted}>{t('route.balanceInfoBody')}</Text>
+          <PressScale
+            accessibilityLabel={t('common.close')}
+            onPress={() => setShowInfo(false)}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonText}>{t('common.close')}</Text>
+          </PressScale>
+        </AppModal>
 
         <ConfirmModal
           visible={!!pendingDelete}
@@ -494,7 +552,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       padding: 20,
       paddingTop: 16,
       gap: 14,
-      maxWidth: 540,
+      maxWidth: SHELL_MAX_WIDTH,
       width: '100%',
       alignSelf: 'center',
       paddingBottom: 40,
@@ -503,46 +561,44 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     backButton: {
       width: 44,
       height: 44,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    backIcon: { fontFamily: font.display, fontSize: 24, color: colors.ink, marginTop: -2 },
-    title: { fontFamily: font.display, fontSize: 24, color: colors.ink },
+    backIcon: {
+      fontFamily: font.display,
+      fontSize: 24,
+      letterSpacing: -0.6,
+      color: colors.ink,
+      marginTop: -2,
+    },
+    title: { fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
     sub: { fontFamily: font.body, fontSize: 13, color: colors.muted },
     heroCard: {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 18,
       gap: 14,
       overflow: 'hidden',
-    },
-    heroAccentBar: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 4,
-      backgroundColor: colors.accent,
     },
     heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     segmentedTrack: {
       flex: 1,
       flexDirection: 'row',
       backgroundColor: colors.recess,
-      borderRadius: 14,
+      borderRadius: 8,
       padding: 4,
       gap: 4,
     },
     segmentBtn: {
       flex: 1,
       minHeight: 38,
-      borderRadius: 11,
+      borderRadius: 6,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 8,
@@ -564,7 +620,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    infoIcon: { fontFamily: font.monoSemiBold, fontSize: 14, color: colors.ink },
+    infoIcon: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 14,
+      color: colors.ink,
+    },
     heroBody: { gap: 6 },
     heroLabelRow: {
       flexDirection: 'row',
@@ -574,7 +635,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     },
     heroAmount: { fontFamily: font.display, fontSize: 38, letterSpacing: -1 },
     inlineLink: { alignSelf: 'flex-start', paddingVertical: 4 },
-    inlineLinkText: { fontFamily: font.monoSemiBold, fontSize: 12, color: colors.accent },
+    inlineLinkText: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 12,
+      color: colors.accent,
+    },
     allBalancesList: { gap: 2 },
     balanceRow: {
       flexDirection: 'row',
@@ -600,14 +666,42 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
-    metaMono: { fontFamily: font.mono, fontSize: 12, color: colors.muted },
+    metaMono: {
+      fontFamily: font.mono,
+      fontVariant: ['tabular-nums'],
+      fontSize: 12,
+      color: colors.muted,
+    },
     filterGroup: { gap: 8 },
+    searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    searchInput: {
+      flex: 1,
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderRadius: 8,
+      paddingHorizontal: 14,
+      fontFamily: font.body,
+      fontSize: 15,
+      color: colors.ink,
+      backgroundColor: colors.surface,
+    },
+    searchClear: {
+      width: 44,
+      height: 44,
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+    },
     filterRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
     filterPill: {
       minHeight: 40,
       paddingHorizontal: 14,
       paddingVertical: 6,
-      borderRadius: 999,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.surface,
@@ -624,8 +718,19 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     routeList: { gap: 0 },
     stopTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     stopDesc: { fontFamily: font.display, fontSize: 18, color: colors.ink, marginBottom: 4 },
-    amountMono: { fontFamily: font.monoSemiBold, fontSize: 16, color: colors.ink },
-    dateMono: { fontFamily: font.mono, fontSize: 11, color: colors.muted, marginTop: 4 },
+    amountMono: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 16,
+      color: colors.ink,
+    },
+    dateMono: {
+      fontFamily: font.mono,
+      fontVariant: ['tabular-nums'],
+      fontSize: 11,
+      color: colors.muted,
+      marginTop: 4,
+    },
     stopFooter: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -639,7 +744,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     miniAction: {
       minHeight: 34,
       paddingHorizontal: 12,
-      borderRadius: 10,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',
@@ -651,7 +756,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 22,
       gap: 10,
       alignItems: 'flex-start',
@@ -663,7 +768,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 12,
       paddingHorizontal: 18,
       backgroundColor: colors.accent,
-      borderRadius: 14,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: 4,
@@ -674,30 +779,13 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 10,
       paddingHorizontal: 16,
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',
       justifyContent: 'center',
     },
     secondaryButtonText: { fontFamily: font.bodySemiBold, fontSize: 14, color: colors.ink },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(20, 16, 31, 0.55)',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    modalCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.line,
-      padding: 22,
-      gap: 12,
-      maxWidth: 440,
-      width: '100%',
-      alignSelf: 'center',
-    },
-    modalTitle: { fontFamily: font.display, fontSize: 20, color: colors.ink },
+    modalTitle: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.6, color: colors.ink },
   });
 }

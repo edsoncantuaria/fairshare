@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, TextInput, ScrollView, Modal, StyleSheet } from 'react-native';
+import { View, Text, Pressable, TextInput, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,15 @@ import { SkeletonCard } from '../src/components/SkeletonCard';
 import { useAppStore } from '../src/store/appStore';
 import { computeBalances } from '../src/domain/balances';
 import { formatMinor } from '../src/domain/currencies';
-import { parseNotebook } from '../src/domain/exportImport';
+import type { Notebook } from '../src/domain/exportImport';
+import { formatPixOrPhone } from '../src/domain/masks';
+import { AppModal } from '../src/components/AppModal';
+import { BrandMark } from '../src/components/BrandMark';
+import { Columns } from '../src/components/Columns';
+import { ImportNotebookModal } from '../src/components/ImportNotebookModal';
+import { PressScale } from '../src/components/PressScale';
+import { useToast } from '../src/components/ToastContext';
+import { SHELL_MAX_WIDTH, useWideLayout } from '../src/hooks/useWideLayout';
 import type { AppLanguage } from '../src/i18n';
 import type { Expense, Group, GroupRates, SettlementPayment } from '../src/domain/types';
 
@@ -83,6 +91,8 @@ export default function HomeScreen() {
     importNotebook,
   } = useAppStore();
   const router = useRouter();
+  const showToast = useToast();
+  const wide = useWideLayout();
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
@@ -93,8 +103,6 @@ export default function HomeScreen() {
   const [error, setError] = useState('');
 
   const [showImport, setShowImport] = useState(false);
-  const [importJson, setImportJson] = useState('');
-  const [importError, setImportError] = useState('');
 
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const locale = i18n.language;
@@ -114,7 +122,11 @@ export default function HomeScreen() {
   const onCreate = async () => {
     const trimmed = name.trim();
     const cleaned = members
-      .map((m) => ({ name: m.name.trim(), color: m.color, pixKey: m.pixKey.trim() || undefined }))
+      .map((m) => ({
+        name: m.name.trim(),
+        color: m.color,
+        pixKey: formatPixOrPhone(m.pixKey).trim() || undefined,
+      }))
       .filter((m) => m.name.length > 0);
     if (!trimmed) {
       setError(t('expense.descriptionRequired'));
@@ -138,25 +150,14 @@ export default function HomeScreen() {
     setEndDate('');
     setMembers(makeInitialMembers());
     setError('');
+    showToast(t('toast.tripCreated'));
     router.push(`/group/${group.id}`);
   };
 
-  const onImport = async () => {
-    setImportError('');
-    const parsed = parseNotebook(importJson);
-    if (!parsed.ok) {
-      setImportError(parsed.error);
-      return;
-    }
-    await importNotebook({
-      group: parsed.notebook.group,
-      expenses: parsed.notebook.expenses,
-      settlements: parsed.notebook.settlements,
-      rates: parsed.notebook.rates,
-    });
-    setShowImport(false);
-    setImportJson('');
-    router.push(`/group/${parsed.notebook.group.id}`);
+  const onImport = async (notebook: Notebook) => {
+    await importNotebook(notebook);
+    showToast(t('importExport.imported'));
+    router.push(`/group/${notebook.group.id}`);
   };
 
   const changeLang = (code: AppLanguage) => {
@@ -182,6 +183,10 @@ export default function HomeScreen() {
     ]);
   };
 
+  const setDraftPix = (idx: number, pixKey: string) => {
+    setMembers((prev) => prev.map((m, i) => (i === idx ? { ...m, pixKey } : m)));
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView
@@ -197,81 +202,84 @@ export default function HomeScreen() {
           <View style={styles.stack}>
             <View style={styles.brandBar}>
               <View style={styles.brandLeft}>
-                <View style={styles.brandMark}>
-                  <Text style={styles.brandMarkText}>F</Text>
-                </View>
+                <BrandMark />
                 <Text style={styles.brandName}>{t('app.name')}</Text>
               </View>
               <RouteBadge label={t('onboarding.badge')} tone="neutral" showPrefix={false} />
             </View>
 
-            <View style={styles.heroCard}>
-              <View style={styles.heroAccentBar} />
-              <Text style={styles.sectionLabel}>{t('onboarding.eyebrow')}</Text>
-              <Text style={styles.heroHeadline}>{t('onboarding.headline')}</Text>
-              <Text style={styles.muted}>{t('onboarding.subtitle')}</Text>
-              <View style={styles.miniRoute} accessibilityElementsHidden>
-                <AvatarTag name="Eu" color={MEMBER_PIN_COLORS[0]} size={30} />
-                <View style={styles.miniDashed} />
-                <AvatarTag name="Ana" color={MEMBER_PIN_COLORS[1]} size={30} />
-                <View style={styles.miniDashed} />
-                <AvatarTag name="Bruno" color={MEMBER_PIN_COLORS[2]} size={30} />
-                <View style={styles.miniDashed} />
-                <RouteBadge label={t('group.settled')} tone="settled" />
-              </View>
-            </View>
+            <Columns
+              left={
+                <View style={styles.heroCard}>
+                  <Text style={styles.sectionLabel}>{t('onboarding.eyebrow')}</Text>
+                  <Text style={styles.heroHeadline}>{t('onboarding.headline')}</Text>
+                  <Text style={styles.muted}>{t('onboarding.subtitle')}</Text>
+                  <View style={styles.miniRoute} accessibilityElementsHidden>
+                    <AvatarTag name="Carla" color={MEMBER_PIN_COLORS[0]} size={30} />
+                    <View style={styles.miniDashed} />
+                    <AvatarTag name="Ana" color={MEMBER_PIN_COLORS[1]} size={30} />
+                    <View style={styles.miniDashed} />
+                    <AvatarTag name="Bruno" color={MEMBER_PIN_COLORS[2]} size={30} />
+                    <View style={styles.miniDashed} />
+                    <RouteBadge label={t('group.settled')} tone="settled" />
+                  </View>
+                </View>
+              }
+              right={
+                <>
+                  <View style={styles.card}>
+                    <LanguageSelector
+                      value={i18n.language}
+                      onChange={changeLang}
+                      label={t('language.choose')}
+                    />
+                    <View style={styles.themeRow}>
+                      {(['light', 'dark'] as const).map((mode) => {
+                        const active =
+                          preference === mode || (preference === 'system' && theme.mode === mode);
+                        return (
+                          <Pressable
+                            key={mode}
+                            accessibilityRole="button"
+                            accessibilityLabel={t(
+                              mode === 'light' ? 'settings.themeLight' : 'settings.themeDark',
+                            )}
+                            accessibilityState={{ selected: active }}
+                            onPress={() => setPreference(mode)}
+                            style={[styles.themeChip, active && styles.themeChipActive]}
+                          >
+                            <Text
+                              style={[styles.themeChipText, active && styles.themeChipTextActive]}
+                            >
+                              {t(mode === 'light' ? 'settings.themeLight' : 'settings.themeDark')}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
 
-            <View style={styles.card}>
-              <LanguageSelector
-                value={i18n.language}
-                onChange={changeLang}
-                label={t('language.choose')}
-              />
-              <View style={styles.themeRow}>
-                {(['light', 'dark'] as const).map((mode) => {
-                  const active =
-                    preference === mode || (preference === 'system' && theme.mode === mode);
-                  return (
-                    <Pressable
-                      key={mode}
+                  <View style={styles.actions}>
+                    <PressScale
                       accessibilityRole="button"
-                      accessibilityLabel={t(
-                        mode === 'light' ? 'settings.themeLight' : 'settings.themeDark',
-                      )}
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setPreference(mode)}
-                      style={[styles.themeChip, active && styles.themeChipActive]}
+                      accessibilityLabel={t('onboarding.createGroup')}
+                      onPress={() => setShowCreate(true)}
+                      style={styles.primaryButton}
                     >
-                      <Text style={[styles.themeChipText, active && styles.themeChipTextActive]}>
-                        {t(mode === 'light' ? 'settings.themeLight' : 'settings.themeDark')}
-                      </Text>
+                      <Text style={styles.primaryButtonText}>{t('onboarding.createGroup')}</Text>
+                    </PressScale>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('onboarding.importGroup')}
+                      onPress={() => setShowImport(true)}
+                      style={styles.secondaryButton}
+                    >
+                      <Text style={styles.secondaryButtonText}>{t('onboarding.importGroup')}</Text>
                     </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.actions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('onboarding.createGroup')}
-                onPress={() => setShowCreate(true)}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonText}>{t('onboarding.createGroup')}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('onboarding.importGroup')}
-                onPress={() => {
-                  setImportError('');
-                  setShowImport(true);
-                }}
-                style={styles.secondaryButton}
-              >
-                <Text style={styles.secondaryButtonText}>{t('onboarding.importGroup')}</Text>
-              </Pressable>
-            </View>
+                  </View>
+                </>
+              }
+            />
           </View>
         ) : (
           <View style={styles.stack}>
@@ -280,14 +288,14 @@ export default function HomeScreen() {
                 <Text style={styles.pageTitle}>{t('trips.title')}</Text>
                 <Text style={styles.muted}>{t('trips.subtitle', { count: groups.length })}</Text>
               </View>
-              <Pressable
+              <PressScale
                 accessibilityRole="button"
                 accessibilityLabel={t('group.new')}
                 onPress={() => setShowCreate(true)}
                 style={styles.newPillButton}
               >
                 <Text style={styles.newPillText}>{t('trips.newButton')}</Text>
-              </Pressable>
+              </PressScale>
             </View>
 
             <TextInput
@@ -313,45 +321,51 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
             ) : (
-              filteredGroups.map((g) => {
-                const exps = expensesByGroup[g.id] ?? [];
-                const sets = settlementsByGroup[g.id] ?? [];
-                const rts = ratesByGroup[g.id] ?? {};
-                const info = computeTripBadge(g, exps, sets, rts, locale, (k) => t(k));
-                const dateRange = formatDateRange(g.startDate, g.endDate);
-                return (
-                  <Pressable
-                    key={g.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={g.name}
-                    onPress={() => router.push(`/group/${g.id}`)}
-                    style={({ pressed }) => [styles.tripCard, pressed && { opacity: 0.94 }]}
-                  >
-                    <View style={styles.tripMetaRow}>
-                      <Text style={styles.metaMono} numberOfLines={1}>
-                        {dateRange ? `${dateRange} · ${g.baseCurrency}` : g.baseCurrency}
-                      </Text>
-                      <RouteBadge label={info.label} tone={info.tone} />
-                    </View>
-                    <Text style={styles.tripName}>{g.name}</Text>
-                    <Text style={styles.muted}>
-                      {exps.length === 0
-                        ? t('group.noExpenses')
-                        : `${t('group.expenseCount', { count: exps.length })} · ${t('group.total').toLowerCase()} ${formatMinor(info.totalMinor, g.baseCurrency, locale)}`}
-                    </Text>
-                    <View style={styles.tripFooter}>
-                      <View style={styles.pinCluster}>
-                        {g.members.slice(0, 5).map((m, i) => (
-                          <View key={m.id} style={i > 0 ? { marginLeft: -8 } : undefined}>
-                            <AvatarTag name={m.name} color={m.color} size={28} />
-                          </View>
-                        ))}
+              <View style={styles.tripGrid}>
+                {filteredGroups.map((g) => {
+                  const exps = expensesByGroup[g.id] ?? [];
+                  const sets = settlementsByGroup[g.id] ?? [];
+                  const rts = ratesByGroup[g.id] ?? {};
+                  const info = computeTripBadge(g, exps, sets, rts, locale, (k) => t(k));
+                  const dateRange = formatDateRange(g.startDate, g.endDate);
+                  return (
+                    <Pressable
+                      key={g.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={g.name}
+                      onPress={() => router.push(`/group/${g.id}`)}
+                      style={({ pressed }) => [
+                        styles.tripCard,
+                        wide && styles.tripCardWide,
+                        pressed && { opacity: 0.94 },
+                      ]}
+                    >
+                      <View style={styles.tripMetaRow}>
+                        <Text style={styles.metaMono} numberOfLines={1}>
+                          {dateRange ? `${dateRange} · ${g.baseCurrency}` : g.baseCurrency}
+                        </Text>
+                        <RouteBadge label={info.label} tone={info.tone} />
                       </View>
-                      <Text style={styles.openRoute}>{t('trips.openRoute')}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })
+                      <Text style={styles.tripName}>{g.name}</Text>
+                      <Text style={styles.muted}>
+                        {exps.length === 0
+                          ? t('group.noExpenses')
+                          : `${t('group.expenseCount', { count: exps.length })} · ${t('group.total').toLowerCase()} ${formatMinor(info.totalMinor, g.baseCurrency, locale)}`}
+                      </Text>
+                      <View style={styles.tripFooter}>
+                        <View style={styles.pinCluster}>
+                          {g.members.slice(0, 5).map((m, i) => (
+                            <View key={m.id} style={i > 0 ? { marginLeft: -8 } : undefined}>
+                              <AvatarTag name={m.name} color={m.color} size={28} />
+                            </View>
+                          ))}
+                        </View>
+                        <Text style={styles.openRoute}>{t('trips.openRoute')}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             )}
 
             <View style={styles.card}>
@@ -387,181 +401,144 @@ export default function HomeScreen() {
         )}
       </ScrollView>
 
-      <Modal
+      <AppModal
+        label={t('group.new')}
         visible={showCreate}
-        transparent
-        animationType="none"
-        onRequestClose={() => setShowCreate(false)}
+        onClose={() => setShowCreate(false)}
+        maxWidth={520}
       >
-        <View style={styles.modalOverlay}>
-          <ScrollView
-            contentContainerStyle={styles.modalScroll}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>{t('group.new')}</Text>
-              <Text style={styles.label}>{t('group.name')}</Text>
-              <TextInput
-                accessibilityLabel={t('group.name')}
-                value={name}
-                onChangeText={setName}
-                style={styles.input}
-                placeholder={t('group.name')}
-                placeholderTextColor={theme.colors.muted}
-              />
+        <Text style={styles.modalTitle}>{t('group.new')}</Text>
+        <Text style={styles.label}>{t('group.name')}</Text>
+        <TextInput
+          accessibilityLabel={t('group.name')}
+          value={name}
+          onChangeText={setName}
+          style={styles.input}
+          placeholder={t('group.name')}
+          placeholderTextColor={theme.colors.muted}
+        />
 
-              <Text style={styles.label}>{t('group.baseCurrency')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {['BRL', 'USD', 'EUR', 'GBP', 'JPY', 'ARS', 'MXN'].map((c) => (
-                    <Pressable
-                      key={c}
-                      accessibilityRole="button"
-                      accessibilityLabel={c}
-                      accessibilityState={{ selected: baseCurrency === c }}
-                      onPress={() => setBaseCurrency(c)}
-                      style={[styles.smallChip, baseCurrency === c && styles.smallChipActive]}
-                    >
-                      <Text
-                        style={[
-                          styles.smallChipText,
-                          baseCurrency === c && styles.smallChipTextActive,
-                        ]}
-                      >
-                        {c}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </ScrollView>
-
-              <View style={styles.dateRow}>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={styles.label}>{t('group.startDate')}</Text>
-                  <TextInput
-                    accessibilityLabel={t('group.startDate')}
-                    value={startDate}
-                    onChangeText={setStartDate}
-                    style={styles.input}
-                    placeholder="2026-12-12"
-                    placeholderTextColor={theme.colors.muted}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={styles.label}>{t('group.endDate')}</Text>
-                  <TextInput
-                    accessibilityLabel={t('group.endDate')}
-                    value={endDate}
-                    onChangeText={setEndDate}
-                    style={styles.input}
-                    placeholder="2026-12-18"
-                    placeholderTextColor={theme.colors.muted}
-                  />
-                </View>
-              </View>
-
-              <Text style={styles.label}>{t('group.members')}</Text>
-              {members.map((m, idx) => (
-                <View key={idx} style={styles.memberDraftRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('members.color')} ${idx + 1}`}
-                    onPress={() => cycleMemberColor(idx)}
-                    style={[styles.colorDot, { backgroundColor: m.color }]}
-                  />
-                  <TextInput
-                    accessibilityLabel={`${t('group.memberName')} ${idx + 1}`}
-                    value={m.name}
-                    onChangeText={(v) => {
-                      setMembers((prev) =>
-                        prev.map((item, i) => (i === idx ? { ...item, name: v } : item)),
-                      );
-                    }}
-                    style={[styles.input, { flex: 1 }]}
-                    placeholder={`${t('group.memberName')} ${idx + 1}`}
-                    placeholderTextColor={theme.colors.muted}
-                  />
-                </View>
-              ))}
-
+        <Text style={styles.label}>{t('group.baseCurrency')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {['BRL', 'USD', 'EUR', 'GBP', 'JPY', 'ARS', 'MXN'].map((c) => (
               <Pressable
+                key={c}
                 accessibilityRole="button"
-                accessibilityLabel={t('group.addMember')}
-                onPress={addDraftMember}
-                style={styles.secondaryButton}
+                accessibilityLabel={c}
+                accessibilityState={{ selected: baseCurrency === c }}
+                onPress={() => setBaseCurrency(c)}
+                style={[styles.smallChip, baseCurrency === c && styles.smallChipActive]}
               >
-                <Text style={styles.secondaryButtonText}>{t('group.addMember')}</Text>
+                <Text
+                  style={[styles.smallChipText, baseCurrency === c && styles.smallChipTextActive]}
+                >
+                  {c}
+                </Text>
               </Pressable>
+            ))}
+          </View>
+        </ScrollView>
 
-              {error ? <Text style={styles.error}>{error}</Text> : null}
-
-              <View style={styles.modalActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.cancel')}
-                  onPress={() => setShowCreate(false)}
-                  style={styles.secondaryButton}
-                >
-                  <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.save')}
-                  onPress={() => {
-                    void onCreate();
-                  }}
-                  style={styles.primaryButton}
-                >
-                  <Text style={styles.primaryButtonText}>{t('common.save')}</Text>
-                </Pressable>
-              </View>
-            </View>
-          </ScrollView>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={showImport}
-        transparent
-        animationType="none"
-        onRequestClose={() => setShowImport(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t('onboarding.importGroup')}</Text>
+        <View style={styles.dateRow}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={styles.label}>{t('group.startDate')}</Text>
             <TextInput
-              accessibilityLabel={t('onboarding.importGroup')}
-              style={[styles.input, { minHeight: 120, textAlignVertical: 'top' }]}
-              value={importJson}
-              onChangeText={setImportJson}
-              multiline
-              placeholder="{}"
+              accessibilityLabel={t('group.startDate')}
+              value={startDate}
+              onChangeText={setStartDate}
+              style={styles.input}
+              placeholder="2026-12-12"
               placeholderTextColor={theme.colors.muted}
             />
-            {importError ? <Text style={styles.error}>{importError}</Text> : null}
-            <View style={styles.modalActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.cancel')}
-                onPress={() => setShowImport(false)}
-                style={styles.secondaryButton}
-              >
-                <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.import')}
-                onPress={() => {
-                  void onImport();
-                }}
-                style={styles.primaryButton}
-              >
-                <Text style={styles.primaryButtonText}>{t('common.import')}</Text>
-              </Pressable>
-            </View>
+          </View>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={styles.label}>{t('group.endDate')}</Text>
+            <TextInput
+              accessibilityLabel={t('group.endDate')}
+              value={endDate}
+              onChangeText={setEndDate}
+              style={styles.input}
+              placeholder="2026-12-18"
+              placeholderTextColor={theme.colors.muted}
+            />
           </View>
         </View>
-      </Modal>
+
+        <Text style={styles.label}>{t('group.members')}</Text>
+        {members.map((m, idx) => (
+          <View key={idx} style={styles.memberDraft}>
+            <View style={styles.memberDraftRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('members.color')} ${idx + 1}`}
+                onPress={() => cycleMemberColor(idx)}
+                style={[styles.colorDot, { backgroundColor: m.color }]}
+              />
+              <TextInput
+                accessibilityLabel={`${t('group.memberName')} ${idx + 1}`}
+                value={m.name}
+                onChangeText={(v) => {
+                  setMembers((prev) =>
+                    prev.map((item, i) => (i === idx ? { ...item, name: v } : item)),
+                  );
+                }}
+                style={[styles.input, { flex: 1 }]}
+                placeholder={`${t('group.memberName')} ${idx + 1}`}
+                placeholderTextColor={theme.colors.muted}
+              />
+            </View>
+            <TextInput
+              accessibilityLabel={`${t('members.pixKey')} ${idx + 1}`}
+              value={m.pixKey}
+              onChangeText={(v) => setDraftPix(idx, v)}
+              onBlur={() => setDraftPix(idx, formatPixOrPhone(members[idx].pixKey))}
+              style={[styles.input, styles.pixDraft]}
+              placeholder={t('members.pixKey')}
+              placeholderTextColor={theme.colors.muted}
+            />
+          </View>
+        ))}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('group.addMember')}
+          onPress={addDraftMember}
+          style={styles.secondaryButton}
+        >
+          <Text style={styles.secondaryButtonText}>{t('group.addMember')}</Text>
+        </Pressable>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <View style={styles.modalActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.cancel')}
+            onPress={() => setShowCreate(false)}
+            style={styles.secondaryButton}
+          >
+            <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
+          </Pressable>
+          <PressScale
+            accessibilityRole="button"
+            accessibilityLabel={t('common.save')}
+            onPress={() => {
+              void onCreate();
+            }}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonText}>{t('common.save')}</Text>
+          </PressScale>
+        </View>
+      </AppModal>
+
+      <ImportNotebookModal
+        visible={showImport}
+        title={t('onboarding.importGroup')}
+        onClose={() => setShowImport(false)}
+        onConfirm={onImport}
+      />
     </SafeAreaView>
   );
 }
@@ -574,11 +551,14 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       padding: 20,
       paddingTop: 24,
       paddingBottom: 40,
-      maxWidth: 540,
+      maxWidth: SHELL_MAX_WIDTH,
       width: '100%',
       alignSelf: 'center',
     },
     stack: { gap: 16 },
+    tripGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+    memberDraft: { gap: 6 },
+    pixDraft: { marginLeft: 38, minHeight: 40 },
     brandBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -586,32 +566,15 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       gap: 12,
     },
     brandLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    brandMark: {
-      width: 34,
-      height: 34,
-      borderRadius: 11,
-      backgroundColor: colors.accent,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    brandMarkText: { fontFamily: font.display, fontSize: 18, color: colors.onAccent },
-    brandName: { fontFamily: font.display, fontSize: 20, color: colors.ink },
+    brandName: { fontFamily: font.display, fontSize: 20, letterSpacing: -0.6, color: colors.ink },
     heroCard: {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 20,
       gap: 12,
       overflow: 'hidden',
-    },
-    heroAccentBar: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 4,
-      backgroundColor: colors.accent,
     },
     heroHeadline: {
       fontFamily: font.display,
@@ -640,11 +603,11 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       justifyContent: 'space-between',
       gap: 12,
     },
-    pageTitle: { fontFamily: font.display, fontSize: 30, color: colors.ink },
+    pageTitle: { fontFamily: font.display, fontSize: 30, letterSpacing: -0.6, color: colors.ink },
     newPillButton: {
       minHeight: 44,
       paddingHorizontal: 18,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: colors.accent,
       alignItems: 'center',
       justifyContent: 'center',
@@ -652,7 +615,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     newPillText: { fontFamily: font.bodyBold, fontSize: 14, color: colors.onAccent },
     searchInput: {
       minHeight: 48,
-      borderRadius: 16,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.surface,
@@ -665,10 +628,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 18,
       gap: 10,
+      width: '100%',
     },
+    tripCardWide: { width: '48.8%' },
     tripMetaRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -681,7 +646,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       color: colors.muted,
       flexShrink: 1,
     },
-    tripName: { fontFamily: font.display, fontSize: 22, color: colors.ink },
+    tripName: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.6, color: colors.ink },
     tripFooter: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -689,12 +654,17 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       marginTop: 4,
     },
     pinCluster: { flexDirection: 'row', alignItems: 'center' },
-    openRoute: { fontFamily: font.monoSemiBold, fontSize: 12, color: colors.accent },
+    openRoute: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 12,
+      color: colors.accent,
+    },
     card: {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 18,
       gap: 12,
     },
@@ -709,7 +679,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     themeChip: {
       flex: 1,
       minHeight: 44,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.recess,
@@ -726,7 +696,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 12,
       paddingHorizontal: 20,
       backgroundColor: colors.accent,
-      borderRadius: 14,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -740,7 +710,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 12,
       paddingHorizontal: 18,
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',
@@ -753,28 +723,13 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     },
     muted: { fontFamily: font.body, fontSize: 14, color: colors.muted },
     emptyTitle: { fontFamily: font.display, fontSize: 18, color: colors.ink },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(20, 16, 31, 0.55)',
-      justifyContent: 'center',
-      padding: 20,
+    modalTitle: {
+      fontFamily: font.display,
+      fontSize: 24,
+      letterSpacing: -0.6,
+      color: colors.ink,
+      marginBottom: 4,
     },
-    modalScroll: {
-      flexGrow: 1,
-      justifyContent: 'center',
-    },
-    modalCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.line,
-      padding: 20,
-      gap: 10,
-      maxWidth: 520,
-      width: '100%',
-      alignSelf: 'center',
-    },
-    modalTitle: { fontFamily: font.display, fontSize: 24, color: colors.ink, marginBottom: 4 },
     label: {
       fontFamily: font.monoSemiBold,
       fontSize: 11,
@@ -786,7 +741,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       minHeight: 46,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingHorizontal: 14,
       paddingVertical: 10,
       fontFamily: font.body,
@@ -817,12 +772,17 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingHorizontal: 12,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: colors.recess,
       justifyContent: 'center',
     },
     smallChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-    smallChipText: { fontFamily: font.monoSemiBold, fontSize: 12, color: colors.ink },
+    smallChipText: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 12,
+      color: colors.ink,
+    },
     smallChipTextActive: { color: colors.onAccent },
   });
 }

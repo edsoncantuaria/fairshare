@@ -75,6 +75,7 @@ async function createGroupWithExpense(page: Page) {
     .click();
   await page.getByLabel('Description').fill('Dinner');
   await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('120.00');
+  await page.getByRole('button', { name: '2. Split', exact: true }).click();
   await page.getByRole('button', { name: 'Alice', exact: true }).click();
   await page.getByRole('button', { name: 'Save to route', exact: true }).click();
   await expect(page.getByText('Dinner').first()).toBeVisible();

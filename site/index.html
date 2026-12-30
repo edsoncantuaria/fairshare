@@ -3,58 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fairshare — split the trip, settle with the fewest transfers</title>
-<meta name="description" content="Offline expense splitting for trips and shared homes. Who paid, who joined, and the smallest set of transfers to settle up. No account, no server.">
+<title>Pario — split the trip, settle with the fewest transfers</title>
+<meta name="description" content="Offline expense splitting for trips and shared homes. Minimum transfers, verifiable settlements, no account and no server.">
 <link rel="canonical" href="/">
-<meta property="og:title" content="Fairshare — split the trip">
+<meta property="og:title" content="Pario — split the trip">
 <meta property="og:description" content="Offline-first expense splitting with minimum-transfer settlement in English, Português and Español.">
 <meta property="og:image" content="og.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236D28D9'/%3E%3Cline x1='10' y1='6' x2='10' y2='26' stroke='%23B7A8F0' stroke-width='2' stroke-dasharray='1 4' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='9' r='3' fill='%23fff'/%3E%3Ccircle cx='10' cy='23' r='3' fill='%234ADE80'/%3E%3Crect x='17' y='7' width='9' height='4' rx='2' fill='%23fff'/%3E%3Crect x='17' y='21' width='9' height='4' rx='2' fill='%23ECE8F6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23882144'/%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M9 7h8a6 6 0 0 1 0 12h-4v6H9Zm4 3.600v4.800h3.600a2.400 2.400 0 0 0 0-4.800Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
 <header class="top">
-  <span class="mark">Fairshare</span>
-  <nav class="langs" aria-label="Language">
-    <button type="button" data-lang="en" aria-pressed="true">EN</button>
-    <button type="button" data-lang="pt" aria-pressed="false">PT</button>
-    <button type="button" data-lang="es" aria-pressed="false">ES</button>
-  </nav>
+  <div class="wrap bar">
+    <a class="brand" href="#main"><svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect width="512" height="512" rx="96" fill="var(--accent)"/><path fill="var(--on-accent)" fill-rule="evenodd" d="M146 112H272a96 96 0 0 1 0 192H210v96h-64Zm64 58v76h58a38 38 0 0 0 0-76Z"/></svg><span>Pario</span></a>
+    <nav class="links" aria-label="Sections">
+      <a href="#how" data-i18n="navHow">How it works</a>
+      <a href="#features" data-i18n="navFeatures">Features</a>
+      <a href="#privacy" data-i18n="navPrivacy">Offline &amp; Privacy</a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
+    </div>
+    <a class="btn small" href="app/" data-i18n="openApp">Open app</a>
+  </div>
 </header>
-<main>
-  <section class="hero">
-    <p class="tag" data-i18n="tag">OFFLINE · NO ACCOUNT</p>
-    <h1 data-i18n="h1">Split the trip. Settle with the fewest transfers.</h1>
-    <p class="lead" data-i18n="lead">The trip is a route and every expense is a stop on it. Add who paid and who joined; Fairshare finds the smallest set of payments that evens everything out.</p>
-
-    <div class="stage" id="stage" data-route="open">
-      <div class="route-card">
-        <span class="label" data-i18n="trip">LISBON WEEKEND · 4 PEOPLE</span>
-        <span class="amount">€ 424.00</span>
-        <ul class="stops">
-          <li><b>Cara</b> <i>→</i> <b>Bob</b> <span>€ 41.50</span></li>
-          <li><b>Cara</b> <i>→</i> <b>Alice</b> <span>€ 3.00</span></li>
-          <li><b>Dan</b> <i>→</i> <b>Alice</b> <span>€ 23.50</span></li>
-        </ul>
-        <span class="badge" data-i18n="badge">✓ ALL SETTLED</span>
-      </div>
-      <button class="settle" id="settle" type="button" aria-controls="stage" aria-pressed="false"><span data-i18n="settle">Settle up</span></button>
-      <p class="note" data-i18n="note">Six expenses, four people, three transfers. Numbers from the demo group.</p>
+<main id="main">
+  <section class="wrap hero">
+    <div>
+      <p class="eyebrow" data-i18n="eyebrow">OFFLINE · NO ACCOUNT</p>
+      <h1 data-i18n="h1">Split the trip. Settle with the fewest transfers.</h1>
+      <p class="lead" data-i18n="lead">Add who paid and who joined. Pario nets every debt and suggests the smallest set of payments that evens everything out.</p>
+      <p class="ctas">
+        <a class="btn" href="app/" data-i18n="openPario">Open Pario</a>
+        <a class="btn ghost" href="#how" data-i18n="navHow">How it works</a>
+      </p>
+    </div>
+    <div class="demo" aria-labelledby="demo-title">
+      <p class="eyebrow" id="demo-title" data-i18n="demoTitle">LISBON WEEKEND · 4 TRAVELERS</p>
+      <p class="total" id="total">€ 424.00</p>
+      <p class="hint" data-i18n="demoHint">Toggle expenses and watch the transfers change.</p>
+      <div class="chips" id="chips"></div>
+      <p class="count"><b id="debts">18</b> <span data-i18n="debts">direct debts</span> <span aria-hidden="true">→</span> <b id="moves">3</b> <span data-i18n="moves">transfers</span></p>
+      <ul class="transfers" id="transfers" aria-live="polite"></ul>
     </div>
   </section>
 
-  <section class="phones reveal">
-    <img src="en-light-group.png" width="390" height="844" alt="Trip route screen with dotted stops, balances per person and the central add button" loading="lazy">
-    <img src="en-dark-settle.png" width="390" height="844" alt="Settle screen in night mode: three suggested transfers with mark-as-paid buttons" loading="lazy">
+  <section class="wrap section" id="how">
+    <h2 data-i18n="navHow">How it works</h2>
+    <ol class="steps reveal">
+      <li><b>01</b><span data-i18n="s1">Create a trip and add the travelers.</span></li>
+      <li><b>02</b><span data-i18n="s2">Record each expense in two steps: details, then split.</span></li>
+      <li><b>03</b><span data-i18n="s3">Settle: check the suggested transfers and mark each as paid.</span></li>
+    </ol>
   </section>
 
-  <section class="facts reveal">
-    <div><b data-i18n="f1t">Exact money</b><span data-i18n="f1">Integer minor units, JPY and KWD included. No floating-point drift.</span></div>
-    <div><b data-i18n="f2t">Four ways to split</b><span data-i18n="f2">Equal, by parts, exact amounts or percentages that must add up.</span></div>
-    <div><b data-i18n="f3t">Yours alone</b><span data-i18n="f3">Everything stays on the device. Export and import JSON, validated.</span></div>
+  <section class="wrap section" id="features">
+    <h2 data-i18n="navFeatures">Features</h2>
+    <div class="pillars reveal">
+      <article><h3 data-i18n="p1t">Minimum transfers</h3><p data-i18n="p1">Balances are netted before any payment is suggested. Exact money in integer minor units.</p></article>
+      <article><h3 data-i18n="p2t">Works offline</h3><p data-i18n="p2">Trips, expenses and exchange rates live on the device. No connection required to record or settle.</p></article>
+      <article><h3 data-i18n="p3t">Verifiable settlements</h3><p data-i18n="p3">Each receipt carries an integrity code and a 7-day validity, and asks to confirm the receiver before copying.</p></article>
+    </div>
+    <div class="gallery reveal">
+      <img src="en-light-group.png" width="390" height="844" alt="Trip screen with balance, search and expense route" loading="lazy">
+      <img src="en-light-add.png" width="390" height="844" alt="New expense, step one: amount and details" loading="lazy">
+      <img src="en-dark-settle.png" width="390" height="844" alt="Settle screen in dark theme with suggested transfers" loading="lazy">
+    </div>
+  </section>
+
+  <section class="wrap section" id="privacy">
+    <h2 data-i18n="navPrivacy">Offline &amp; Privacy</h2>
+    <p class="lead reveal" data-i18n="privacy">No sign-up, no server, no tracking. Moving a trip to another device is a JSON file, previewed and confirmed before import. Pario never moves money.</p>
+  </section>
+
+  <section class="wrap cta reveal">
+    <h2 data-i18n="ctaTitle">Next trip, no spreadsheet.</h2>
+    <a class="btn" href="app/" data-i18n="openPario">Open Pario</a>
   </section>
 </main>
-<footer>MIT · <a href="https://github.com/edsoncantuaria/fairshare">source</a> · <a href="https://edsondev.com.br">edsondev.com.br</a></footer>
+<footer class="wrap">MIT · <a href="https://github.com/edsoncantuaria/fairshare" data-i18n="source">source</a> · <a href="https://edsondev.com.br">edsondev.com.br</a></footer>
 <script src="site.js"></script>
 </body>
 </html>

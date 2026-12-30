@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,12 @@ import { exportNotebook, serializeNotebook } from '../../../src/domain/exportImp
 import { nowIso } from '../../../src/domain/id';
 import { AvatarTag } from '../../../src/components/AvatarTag';
 import { RouteBadge } from '../../../src/components/RouteBadge';
+import { Columns } from '../../../src/components/Columns';
+import { PressScale } from '../../../src/components/PressScale';
+import { useToast } from '../../../src/components/ToastContext';
+import { SHELL_MAX_WIDTH } from '../../../src/hooks/useWideLayout';
+import { copyTextToClipboard } from '../../../src/platform/clipboard';
+import { fileSlug, saveTextFile } from '../../../src/platform/saveFile';
 
 function escapeCsv(value: string): string {
   if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
@@ -35,7 +41,7 @@ export default function ReportsScreen() {
   const settlements = useMemo(() => settlementsByGroup[id ?? ''] ?? [], [settlementsByGroup, id]);
   const rates = useMemo(() => ratesByGroup[id ?? ''] ?? {}, [ratesByGroup, id]);
   const [section, setSection] = useState<'person' | 'category' | 'day'>('person');
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
 
   useEffect(() => {
     if (id) void loadGroup(id);
@@ -140,59 +146,25 @@ export default function ReportsScreen() {
     return [header, ...rows].map((r) => r.map((v) => escapeCsv(String(v))).join(',')).join('\n');
   };
 
-  const downloadWeb = (content: string, filename: string, mime: string) => {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const onExportCsv = async () => {
-    const csv = buildCsv();
-    const filename = `fairshare-${group.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`;
-    if (Platform.OS === 'web') {
-      downloadWeb(csv, filename, 'text/csv;charset=utf-8');
-      setMessage(t('importExport.csvExported'));
-      return;
-    }
-    const { File, Paths } = await import('expo-file-system');
-    const { shareAsync } = await import('expo-sharing');
-    const file = new File(Paths.cache, filename);
-    file.write(csv);
-    await shareAsync(file.uri, { mimeType: 'text/csv' });
-    setMessage(t('importExport.csvExported'));
+    await saveTextFile(buildCsv(), `pario-${fileSlug(group.name)}.csv`, 'text/csv;charset=utf-8');
+    showToast(t('importExport.csvExported'));
   };
 
   const onExportJson = async () => {
     const nb = exportNotebook(group, expenses, settlements, rates, nowIso());
-    const json = serializeNotebook(nb);
-    const filename = `fairshare-${group.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
-    if (Platform.OS === 'web') {
-      downloadWeb(json, filename, 'application/json');
-      setMessage(t('importExport.exported'));
-      return;
-    }
-    const { File, Paths } = await import('expo-file-system');
-    const { shareAsync } = await import('expo-sharing');
-    const file = new File(Paths.cache, filename);
-    file.write(json);
-    await shareAsync(file.uri, { mimeType: 'application/json' });
-    setMessage(t('importExport.exported'));
+    const filename = `pario-${fileSlug(group.name)}.json`;
+    await saveTextFile(serializeNotebook(nb), filename, 'application/json');
+    showToast(t('importExport.exported'));
   };
 
   const onCopySummary = async () => {
-    const text = buildSummary();
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      setMessage(t('importExport.summaryCopied'));
-      return;
+    try {
+      await copyTextToClipboard(buildSummary());
+      showToast(t('importExport.summaryCopied'));
+    } catch {
+      showToast(t('toast.copyFailed'), 'error');
     }
-    const Clipboard = await import('expo-clipboard');
-    await Clipboard.setStringAsync(text);
-    setMessage(t('importExport.summaryCopied'));
   };
 
   const maxDayMinor = Math.max(1, ...byDay.map((d) => d.totalBaseMinor));
@@ -220,202 +192,217 @@ export default function ReportsScreen() {
           />
         </View>
 
-        <View style={styles.heroCard}>
-          <View style={styles.heroAccentBar} />
-          <View style={styles.heroTop}>
-            <Text style={styles.sectionLabel}>{t('reports.total')}</Text>
-            {group.startDate ? (
-              <Text style={styles.metaMono}>
-                {group.endDate ? `${group.startDate} – ${group.endDate}` : group.startDate}
+        <Columns
+          left={
+            <View style={styles.heroCard}>
+              <View style={styles.heroTop}>
+                <Text style={styles.sectionLabel}>{t('reports.total')}</Text>
+                {group.startDate ? (
+                  <Text style={styles.metaMono}>
+                    {group.endDate ? `${group.startDate} – ${group.endDate}` : group.startDate}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={styles.heroAmount}>
+                {formatMinor(total, group.baseCurrency, locale)}
               </Text>
-            ) : null}
-          </View>
-          <Text style={styles.heroAmount}>{formatMinor(total, group.baseCurrency, locale)}</Text>
-          <Text style={styles.muted}>
-            {t('route.peopleCount', { count: group.members.length })} · {group.baseCurrency}
-          </Text>
-        </View>
+              <Text style={styles.muted}>
+                {t('route.peopleCount', { count: group.members.length })} · {group.baseCurrency}
+              </Text>
+            </View>
+          }
+          right={
+            <>
+              <View style={styles.segmentedTrack}>
+                {(
+                  [
+                    ['person', t('reports.byPerson')],
+                    ['category', t('reports.byCategory')],
+                    ['day', t('reports.byDay')],
+                  ] as const
+                ).map(([key, label]) => {
+                  const active = section === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setSection(key)}
+                      style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                    >
+                      <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                        {label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-        <View style={styles.segmentedTrack}>
-          {(
-            [
-              ['person', t('reports.byPerson')],
-              ['category', t('reports.byCategory')],
-              ['day', t('reports.byDay')],
-            ] as const
-          ).map(([key, label]) => {
-            const active = section === key;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: active }}
-                onPress={() => setSection(key)}
-                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-              >
-                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {section === 'person' ? (
-          <View style={styles.stack}>
-            {byPerson.map((p) => {
-              const member = group.members.find((m) => m.id === p.memberId);
-              const tone = p.netBaseMinor > 0 ? 'receive' : p.netBaseMinor < 0 ? 'owe' : 'settled';
-              const badgeLabel =
-                p.netBaseMinor > 0
-                  ? t('group.receives')
-                  : p.netBaseMinor < 0
-                    ? t('group.owes')
-                    : t('group.settled');
-              const balColor =
-                p.netBaseMinor > 0
-                  ? theme.colors.receiveText
-                  : p.netBaseMinor < 0
-                    ? theme.colors.oweText
-                    : theme.colors.muted;
-              return (
-                <View key={p.memberId} style={styles.card}>
-                  <View style={styles.personTop}>
-                    <AvatarTag
-                      name={p.name}
-                      color={member?.color ?? theme.colors.accent}
-                      size={32}
-                      showName
-                    />
-                    <RouteBadge label={badgeLabel} tone={tone} />
-                  </View>
-                  <View style={styles.colsRow}>
-                    <View style={styles.colCell}>
-                      <Text style={styles.colLabel}>{t('reports.paid')}</Text>
-                      <Text style={styles.colValue}>
-                        {formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}
-                      </Text>
-                    </View>
-                    <View style={styles.colCell}>
-                      <Text style={styles.colLabel}>{t('reports.consumed')}</Text>
-                      <Text style={styles.colValue}>
-                        {formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}
-                      </Text>
-                    </View>
-                    <View style={[styles.colCell, { alignItems: 'flex-end' }]}>
-                      <Text style={styles.colLabel}>{t('reports.net')}</Text>
-                      <Text style={[styles.colValue, { color: balColor }]}>
-                        {formatMinor(p.netBaseMinor, group.baseCurrency, locale)}
-                      </Text>
-                    </View>
-                  </View>
+              {section === 'person' ? (
+                <View style={styles.stack}>
+                  {byPerson.map((p) => {
+                    const member = group.members.find((m) => m.id === p.memberId);
+                    const tone =
+                      p.netBaseMinor > 0 ? 'receive' : p.netBaseMinor < 0 ? 'owe' : 'settled';
+                    const badgeLabel =
+                      p.netBaseMinor > 0
+                        ? t('group.receives')
+                        : p.netBaseMinor < 0
+                          ? t('group.owes')
+                          : t('group.settled');
+                    const balColor =
+                      p.netBaseMinor > 0
+                        ? theme.colors.receiveText
+                        : p.netBaseMinor < 0
+                          ? theme.colors.oweText
+                          : theme.colors.muted;
+                    return (
+                      <View key={p.memberId} style={styles.card}>
+                        <View style={styles.personTop}>
+                          <AvatarTag
+                            name={p.name}
+                            color={member?.color ?? theme.colors.accent}
+                            size={32}
+                            showName
+                          />
+                          <RouteBadge label={badgeLabel} tone={tone} />
+                        </View>
+                        <View style={styles.colsRow}>
+                          <View style={styles.colCell}>
+                            <Text style={styles.colLabel}>{t('reports.paid')}</Text>
+                            <Text style={styles.colValue}>
+                              {formatMinor(p.paidBaseMinor, group.baseCurrency, locale)}
+                            </Text>
+                          </View>
+                          <View style={styles.colCell}>
+                            <Text style={styles.colLabel}>{t('reports.consumed')}</Text>
+                            <Text style={styles.colValue}>
+                              {formatMinor(p.owedBaseMinor, group.baseCurrency, locale)}
+                            </Text>
+                          </View>
+                          <View style={[styles.colCell, { alignItems: 'flex-end' }]}>
+                            <Text style={styles.colLabel}>{t('reports.net')}</Text>
+                            <Text style={[styles.colValue, { color: balColor }]}>
+                              {formatMinor(p.netBaseMinor, group.baseCurrency, locale)}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })}
+                  {settlements.length > 0 ? (
+                    <Text style={styles.muted}>{t('reports.afterSettlementsNote')}</Text>
+                  ) : null}
                 </View>
-              );
-            })}
-            {settlements.length > 0 ? (
-              <Text style={styles.muted}>{t('reports.afterSettlementsNote')}</Text>
-            ) : null}
-          </View>
-        ) : null}
+              ) : null}
 
-        {section === 'category' ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>{t('reports.byCategory')}</Text>
-            {byCategory.length === 0 ? (
-              <Text style={styles.muted}>{t('reports.noData')}</Text>
-            ) : (
-              byCategory.map((c, idx) => {
-                const pct = total > 0 ? Math.round((c.totalBaseMinor / total) * 1000) / 10 : 0;
-                return (
-                  <View key={c.category} style={[styles.barItem, idx > 0 && styles.rowBorder]}>
-                    <View style={styles.barHeader}>
-                      <Text style={styles.bodyBold}>
-                        {t(`categories.${c.category}`, { defaultValue: c.category })}
-                      </Text>
-                      <Text style={styles.mono}>
-                        {formatMinor(c.totalBaseMinor, group.baseCurrency, locale)} ({pct}%)
-                      </Text>
-                    </View>
-                    <View style={styles.barTrack}>
-                      <View
-                        style={[styles.barFill, { width: `${Math.min(100, Math.max(4, pct))}%` }]}
-                      />
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        ) : null}
+              {section === 'category' ? (
+                <View style={styles.card}>
+                  <Text style={styles.sectionLabel}>{t('reports.byCategory')}</Text>
+                  {byCategory.length === 0 ? (
+                    <Text style={styles.muted}>{t('reports.noData')}</Text>
+                  ) : (
+                    byCategory.map((c, idx) => {
+                      const pct =
+                        total > 0 ? Math.round((c.totalBaseMinor / total) * 1000) / 10 : 0;
+                      return (
+                        <View
+                          key={c.category}
+                          style={[styles.barItem, idx > 0 && styles.rowBorder]}
+                        >
+                          <View style={styles.barHeader}>
+                            <Text style={styles.bodyBold}>
+                              {t(`categories.${c.category}`, { defaultValue: c.category })}
+                            </Text>
+                            <Text style={styles.mono}>
+                              {formatMinor(c.totalBaseMinor, group.baseCurrency, locale)} ({pct}%)
+                            </Text>
+                          </View>
+                          <View style={styles.barTrack}>
+                            <View
+                              style={[
+                                styles.barFill,
+                                { width: `${Math.min(100, Math.max(4, pct))}%` },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })
+                  )}
+                </View>
+              ) : null}
 
-        {section === 'day' ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionLabel}>{t('reports.byDay')}</Text>
-            {byDay.length === 0 ? (
-              <Text style={styles.muted}>{t('reports.noData')}</Text>
-            ) : (
-              byDay.map((d, idx) => {
-                const widthPct = Math.round((d.totalBaseMinor / maxDayMinor) * 100);
-                return (
-                  <View key={d.date} style={[styles.barItem, idx > 0 && styles.rowBorder]}>
-                    <View style={styles.barHeader}>
-                      <Text style={styles.mono}>{d.date}</Text>
-                      <Text style={styles.mono}>
-                        {formatMinor(d.totalBaseMinor, group.baseCurrency, locale)}
-                      </Text>
-                    </View>
-                    <View style={styles.barTrack}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          { width: `${Math.min(100, Math.max(4, widthPct))}%` },
-                        ]}
-                      />
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
-        ) : null}
+              {section === 'day' ? (
+                <View style={styles.card}>
+                  <Text style={styles.sectionLabel}>{t('reports.byDay')}</Text>
+                  {byDay.length === 0 ? (
+                    <Text style={styles.muted}>{t('reports.noData')}</Text>
+                  ) : (
+                    byDay.map((d, idx) => {
+                      const widthPct = Math.round((d.totalBaseMinor / maxDayMinor) * 100);
+                      return (
+                        <View key={d.date} style={[styles.barItem, idx > 0 && styles.rowBorder]}>
+                          <View style={styles.barHeader}>
+                            <Text style={styles.mono}>{d.date}</Text>
+                            <Text style={styles.mono}>
+                              {formatMinor(d.totalBaseMinor, group.baseCurrency, locale)}
+                            </Text>
+                          </View>
+                          <View style={styles.barTrack}>
+                            <View
+                              style={[
+                                styles.barFill,
+                                { width: `${Math.min(100, Math.max(4, widthPct))}%` },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                      );
+                    })
+                  )}
+                </View>
+              ) : null}
 
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{t('reports.exportNotebook')}</Text>
-          <View style={styles.exportRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('reports.exportCsv')}
-              onPress={() => {
-                void onExportCsv();
-              }}
-              style={[styles.secondaryButton, { flex: 1 }]}
-            >
-              <Text style={styles.secondaryButtonText}>{t('reports.exportCsv')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('reports.exportJson')}
-              onPress={() => {
-                void onExportJson();
-              }}
-              style={[styles.secondaryButton, { flex: 1 }]}
-            >
-              <Text style={styles.secondaryButtonText}>{t('reports.exportJson')}</Text>
-            </Pressable>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('reports.exportText')}
-            onPress={() => {
-              void onCopySummary();
-            }}
-            style={styles.primaryButton}
-          >
-            <Text style={styles.primaryButtonText}>{t('reports.exportText')}</Text>
-          </Pressable>
-          {message ? <Text style={styles.muted}>{message}</Text> : null}
-        </View>
+              <View style={styles.card}>
+                <Text style={styles.sectionLabel}>{t('reports.exportNotebook')}</Text>
+                <View style={styles.exportRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('reports.exportCsv')}
+                    onPress={() => {
+                      void onExportCsv();
+                    }}
+                    style={[styles.secondaryButton, { flex: 1 }]}
+                  >
+                    <Text style={styles.secondaryButtonText}>{t('reports.exportCsv')}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('reports.exportJson')}
+                    onPress={() => {
+                      void onExportJson();
+                    }}
+                    style={[styles.secondaryButton, { flex: 1 }]}
+                  >
+                    <Text style={styles.secondaryButtonText}>{t('reports.exportJson')}</Text>
+                  </Pressable>
+                </View>
+                <PressScale
+                  accessibilityRole="button"
+                  accessibilityLabel={t('reports.exportText')}
+                  onPress={() => {
+                    void onCopySummary();
+                  }}
+                  style={styles.primaryButton}
+                >
+                  <Text style={styles.primaryButtonText}>{t('reports.exportText')}</Text>
+                </PressScale>
+              </View>
+            </>
+          }
+        />
         <View testID="screen-content-end" style={{ height: 1 }} />
       </ScrollView>
     </SafeAreaView>
@@ -430,7 +417,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       padding: 20,
       paddingTop: 16,
       gap: 14,
-      maxWidth: 540,
+      maxWidth: SHELL_MAX_WIDTH,
       width: '100%',
       alignSelf: 'center',
       paddingBottom: 40,
@@ -449,38 +436,35 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
-    title: { fontFamily: font.display, fontSize: 26, color: colors.ink },
+    title: { fontFamily: font.display, fontSize: 26, letterSpacing: -0.6, color: colors.ink },
     heroCard: {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 18,
       gap: 8,
       overflow: 'hidden',
     },
-    heroAccentBar: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 4,
-      backgroundColor: colors.accent,
-    },
     heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     heroAmount: { fontFamily: font.display, fontSize: 36, color: colors.ink, letterSpacing: -1 },
-    metaMono: { fontFamily: font.mono, fontSize: 11, color: colors.muted },
+    metaMono: {
+      fontFamily: font.mono,
+      fontVariant: ['tabular-nums'],
+      fontSize: 11,
+      color: colors.muted,
+    },
     segmentedTrack: {
       flexDirection: 'row',
       backgroundColor: colors.recess,
-      borderRadius: 14,
+      borderRadius: 8,
       padding: 4,
       gap: 4,
     },
     segmentBtn: {
       flex: 1,
       minHeight: 40,
-      borderRadius: 11,
+      borderRadius: 6,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 6,
@@ -496,7 +480,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 16,
       gap: 12,
     },
@@ -528,7 +512,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       textTransform: 'uppercase',
       letterSpacing: 0.6,
     },
-    colValue: { fontFamily: font.monoSemiBold, fontSize: 13, color: colors.ink },
+    colValue: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 13,
+      color: colors.ink,
+    },
     barItem: { gap: 8, paddingVertical: 8 },
     rowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
     barHeader: {
@@ -549,7 +538,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.accent,
     },
     bodyBold: { fontFamily: font.bodySemiBold, fontSize: 15, color: colors.ink },
-    mono: { fontFamily: font.monoSemiBold, fontSize: 13, color: colors.ink },
+    mono: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 13,
+      color: colors.ink,
+    },
     muted: { fontFamily: font.body, fontSize: 13, color: colors.muted },
     exportRow: { flexDirection: 'row', gap: 10 },
     primaryButton: {
@@ -557,7 +551,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 12,
       paddingHorizontal: 18,
       backgroundColor: colors.accent,
-      borderRadius: 14,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -567,7 +561,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 10,
       paddingHorizontal: 14,
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',

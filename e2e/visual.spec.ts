@@ -133,7 +133,7 @@ for (const vp of viewports) {
 
     test(`home has no overflow and passes contrast (${vp.name})`, async ({ page }) => {
       await page.goto('/');
-      await expect(page.getByText('Fairshare')).toBeVisible();
+      await expect(page.getByText('Pario')).toBeVisible();
       await expectNoOverflow(page);
       await checkInteractiveContrast(page);
 

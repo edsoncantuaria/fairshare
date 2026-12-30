@@ -27,7 +27,7 @@ export function SkeletonCard({ lines = 2 }: { lines?: number }) {
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: 12,
     padding: 18,
     gap: 12,
   },

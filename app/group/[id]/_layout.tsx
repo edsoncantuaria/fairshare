@@ -32,6 +32,32 @@ function TabLabel({
   );
 }
 
+/** Filete de 2px no topo da aba ativa. */
+function TabIndicator({
+  focused,
+  color,
+  top = -10,
+}: {
+  focused: boolean;
+  color: string;
+  top?: number;
+}) {
+  if (!focused) return null;
+  return (
+    <View
+      testID="tab-indicator"
+      style={{
+        position: 'absolute',
+        top,
+        width: 36,
+        height: 2,
+        borderRadius: 1,
+        backgroundColor: color,
+      }}
+    />
+  );
+}
+
 export default function GroupLayout() {
   const { t } = useTranslation();
   const { theme } = useTheme();
@@ -52,7 +78,10 @@ export default function GroupLayout() {
           />
         ),
         tabBarIcon: ({ color, focused }) => (
-          <TabIcon name={icon} color={String(color)} focused={focused} />
+          <View style={{ alignItems: 'center' }}>
+            <TabIndicator focused={focused} color={colors.accent} />
+            <TabIcon name={icon} color={String(color)} focused={focused} />
+          </View>
         ),
         tabBarAccessibilityLabel: label,
       }}
@@ -87,21 +116,24 @@ export default function GroupLayout() {
           tabBarAccessibilityLabel: t('nav.add'),
           tabBarLabel: () => null,
           tabBarIcon: ({ focused }) => (
-            <View
-              testID="tab-add-fab"
-              style={{
-                width: 50,
-                height: 50,
-                borderRadius: 25,
-                backgroundColor: colors.accent,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: -12,
-                borderWidth: focused ? 2 : 0,
-                borderColor: colors.accentDeep,
-              }}
-            >
-              <TabIcon name="add" color={colors.onAccent} focused={focused} size={22} />
+            <View style={{ alignItems: 'center' }}>
+              <TabIndicator focused={focused} color={colors.accent} top={-18} />
+              <View
+                testID="tab-add-fab"
+                style={{
+                  width: 50,
+                  height: 50,
+                  borderRadius: 25,
+                  backgroundColor: colors.accent,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: -12,
+                  borderWidth: focused ? 2 : 0,
+                  borderColor: colors.accentDeep,
+                }}
+              >
+                <TabIcon name="add" color={colors.onAccent} focused={focused} size={22} />
+              </View>
             </View>
           ),
         }}

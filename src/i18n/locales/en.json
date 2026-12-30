@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Fairshare",
+    "name": "Pario",
     "tagline": "Split trip expenses, settle up cleanly."
   },
   "nav": {
@@ -52,7 +52,7 @@
     "choose": "Language"
   },
   "onboarding": {
-    "title": "Fairshare",
+    "title": "Pario",
     "badge": "No account · Offline",
     "eyebrow": "Trip notebook",
     "headline": "Split the trip without arguing over cents.",
@@ -62,7 +62,7 @@
     "welcome": "Welcome"
   },
   "trips": {
-    "title": "My trips",
+    "title": "Trips",
     "subtitle_one": "{{count}} notebook saved on this device.",
     "subtitle_other": "{{count}} notebooks saved on this device.",
     "newButton": "+ New",
@@ -78,7 +78,7 @@
     "eyebrow": "The route",
     "stops_one": "{{count}} stop",
     "stops_other": "{{count}} stops",
-    "myBalance": "My balance",
+    "myBalance": "Selected balance",
     "allBalances": "All balances",
     "balanceInfoTitle": "How balances work",
     "balanceInfoBody": "Shows what each person paid minus their share, including recorded settlements.",
@@ -92,7 +92,10 @@
     "peopleCount_other": "{{count}} people",
     "firstStopCta": "Add first stop",
     "noFilteredStops": "No stops match this filter",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "searchLabel": "Search expenses",
+    "searchPlaceholder": "Search by description...",
+    "clearSearch": "Clear expense search"
   },
   "group": {
     "title": "Trip",
@@ -135,7 +138,7 @@
     "amount": "Amount",
     "amountSection": "Expense amount",
     "paidBy": "Paid by",
-    "participants": "Participants",
+    "participants": "Split between",
     "splitMode": "How to split",
     "equal": "Equal",
     "parts": "Parts",
@@ -143,7 +146,7 @@
     "percentages": "%",
     "perPerson": "per person",
     "preview": "Live preview",
-    "rememberSplit": "Remember my last split",
+    "rememberSplit": "Remember last split",
     "rememberSplitHint": "Reuses this mode on the next expense.",
     "notePlaceholder": "Any detail to remember later...",
     "saveToRoute": "Save to route",
@@ -174,13 +177,16 @@
     "photoAdded": "Photo attached",
     "photoWebHint": "Choose an image file",
     "editTitle": "Edit expense",
-    "deleted": "Expense deleted"
+    "deleted": "Expense deleted",
+    "stepDetails": "1. Details",
+    "stepSplit": "2. Split",
+    "continue": "Continue to split"
   },
   "settle": {
     "title": "Settle",
     "eyebrow": "End of route",
     "headline": "Who owes whom",
-    "myCurrentBalance": "My current balance",
+    "myCurrentBalance": "Current balance",
     "minTransfersHint_one": "Shortest path: just {{count}} transfer settles everything.",
     "minTransfersHint_other": "Shortest path: just {{count}} transfers settle everything.",
     "suggested": "Suggested transfers",
@@ -212,7 +218,9 @@
     "transferCount_plural": "{{count}} transfers",
     "paid": "Paid",
     "deleteTitle": "Delete payment",
-    "deleteMessage": "This will remove the recorded payment. This cannot be undone."
+    "deleteMessage": "This will remove the recorded payment. This cannot be undone.",
+    "verifyShare": "Verify & share",
+    "stamp": "Settled"
   },
   "reports": {
     "title": "Summary",
@@ -246,7 +254,10 @@
     "deleteMessage": "Members with expenses cannot be removed. Remove their expenses first.",
     "minMembers": "A trip needs at least 2 people.",
     "maxMembers": "A trip can have at most 30 people.",
-    "duplicateName": "A person with this name already exists."
+    "duplicateName": "A person with this name already exists.",
+    "addNew": "+ Add member",
+    "addTitle": "Add member",
+    "nameRequired": "Enter a name."
   },
   "currencies": {
     "title": "Manual exchange rates",
@@ -280,7 +291,10 @@
     "deleteTripHint": "Removes {{name}} and its {{count}} expenses from this device.",
     "about": "About",
     "version": "Version",
-    "dataLocal": "Your data stays on this device."
+    "dataLocal": "Your data stays on this device.",
+    "tabGeneral": "General",
+    "tabMembers": "Members & Rates",
+    "tabBackup": "Backup"
   },
   "importExport": {
     "title": "Export / Import",
@@ -289,13 +303,18 @@
     "exported": "Notebook exported",
     "imported": "Notebook imported",
     "importError": "Could not import this file",
-    "invalidFile": "This file is not a valid Fairshare notebook.",
+    "invalidFile": "This file is not a valid Pario notebook.",
     "duplicatesFound": "Some items already exist and were skipped.",
     "importConfirmTitle": "Import notebook",
     "importConfirmMessage": "This will merge the notebook into this trip. Duplicate items will be skipped.",
     "summaryCopied": "Summary copied",
     "csvExported": "CSV exported",
-    "pdfExported": "PDF ready"
+    "pdfExported": "PDF ready",
+    "confirmImport": "Confirm & import",
+    "preview": "Notebook preview",
+    "expenses": "Expenses",
+    "integrityCode": "Integrity code",
+    "otherTrip": "This notebook belongs to another trip."
   },
   "categories": {
     "food": "Food",
@@ -324,5 +343,28 @@
     "balanceNegative": "{{name}} owes {{amount}}",
     "balanceZero": "{{name}} is settled up",
     "receiptPhoto": "Receipt photo"
+  },
+  "receipt": {
+    "title": "Verifiable receipt",
+    "issuer": "Issued by",
+    "payer": "Payer",
+    "receiver": "Receiver",
+    "validUntil": "Valid until",
+    "code": "Code",
+    "confirmDigits": "Type the last 4 digits of the Pix key or phone of {{name}}.",
+    "confirmName": "Type the receiver name ({{name}}) to confirm.",
+    "copyText": "Copy receipt"
+  },
+  "toast": {
+    "tripCreated": "Trip created",
+    "expenseAdded": "Expense added",
+    "expenseUpdated": "Expense updated",
+    "expenseDeleted": "Expense deleted",
+    "paymentRecorded": "Payment recorded",
+    "pixSaved": "Pix key saved",
+    "pixCopied": "Pix code copied",
+    "receiptCopied": "Receipt copied",
+    "memberAdded": "Member added",
+    "copyFailed": "Could not copy"
   }
 }

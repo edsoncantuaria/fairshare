@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('home loads and shows language selector', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Fairshare')).toBeVisible();
+  await expect(page.getByText('Pario')).toBeVisible();
   await expect(page.getByRole('button', { name: 'EN English' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'PT-BR Português (Brasil)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'ES Español' })).toBeVisible();

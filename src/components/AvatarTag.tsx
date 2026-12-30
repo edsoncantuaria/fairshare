@@ -7,6 +7,8 @@ interface AvatarTagProps {
   color: string;
   size?: number;
   showName?: boolean;
+  /** Set when the name is already written next to the avatar. */
+  decorative?: boolean;
 }
 
 export function getInitials(name: string): string {
@@ -16,12 +18,19 @@ export function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-export function AvatarTag({ name, color, size = 30, showName = false }: AvatarTagProps) {
+export function AvatarTag({
+  name,
+  color,
+  size = 30,
+  showName = false,
+  decorative,
+}: AvatarTagProps) {
   const { theme } = useTheme();
   const initials = getInitials(name);
   return (
     <View style={styles.row}>
       <View
+        aria-hidden={decorative}
         style={[
           styles.pin,
           {

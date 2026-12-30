@@ -23,6 +23,8 @@ export function ThemeCard({ styles, theme }: { styles: SettingsStyles; theme: Ap
           onValueChange={(next) => setPreference(next ? 'dark' : 'light')}
           trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
           thumbColor={theme.colors.white}
+          // prop exclusiva do react-native-web para o thumb ligado
+          {...{ activeThumbColor: theme.colors.white }}
         />
       </View>
       <View style={styles.wrapRow}>

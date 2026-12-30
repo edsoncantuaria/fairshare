@@ -79,13 +79,13 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     padding: 4,
-    borderRadius: 14,
+    borderRadius: 8,
     gap: 4,
   },
   segment: {
     flex: 1,
     minHeight: 42,
-    borderRadius: 11,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,

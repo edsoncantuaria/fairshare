@@ -98,7 +98,7 @@ try {
   await page.getByRole('button', { name: 'BRL', exact: true }).click();
   await page.getByLabel('Start').fill('2026-12-12');
   await page.getByLabel('End').fill('2026-12-18');
-  await page.getByLabel('Person name 1').fill('Eu');
+  await page.getByLabel('Person name 1').fill('Alex');
   await page.getByLabel('Person name 2').fill('Ana');
   await page.getByRole('button', { name: 'Add person' }).click();
   await page.getByLabel('Person name 3').fill('Bruno');
@@ -110,15 +110,16 @@ try {
 
   // Add USD rate and Pix key for Eu in Settings
   await goTab('Settings');
+  await page.getByRole('tab', { name: 'Members & Rates' }).click();
   await page.getByLabel('Currency', { exact: true }).fill('USD');
   await page.getByLabel('1 USD = ? BRL').fill('5.4');
   await page.getByRole('button', { name: 'Save', exact: true }).first().click();
   await page.waitForTimeout(250);
 
-  const euPixInput = page.getByLabel('Pix key (optional) Eu');
-  await euPixInput.fill('demo@example.com');
-  await page.getByRole('button', { name: 'Save key Eu' }).click();
+  await page.getByLabel('Pix key (optional) Alex').fill('demo@example.com');
+  await page.getByRole('button', { name: 'Save key Alex' }).click();
   await page.waitForTimeout(250);
+  await page.getByRole('tab', { name: 'General', exact: true }).click();
 
   const add = async (desc, amount, currency, payer, category, split, values) => {
     await goTab('New expense');
@@ -127,6 +128,7 @@ try {
     await form.getByRole('textbox', { name: 'Amount', exact: true }).fill(amount);
     await form.getByRole('button', { name: currency, exact: true }).click();
     await form.getByRole('button', { name: category, exact: true }).click();
+    await form.getByRole('button', { name: '2. Split', exact: true }).click();
     await form.getByRole('button', { name: payer, exact: true }).click();
     await form.getByRole('button', { name: split, exact: true }).click();
     if (values) {
@@ -141,11 +143,12 @@ try {
       }
     }
     await form.getByRole('button', { name: 'Save to route', exact: true }).click();
-    await page.waitForTimeout(350);
+    // espera o toast sair para não aparecer nas capturas
+    await page.waitForTimeout(3500);
   };
 
-  await add('Pousada · 3 nights', '1200.00', 'BRL', 'Eu', 'Lodging', 'Equal');
-  await add('Airport taxi', '200.00', 'BRL', 'Eu', 'Transport', 'Equal');
+  await add('Pousada · 3 nights', '1200.00', 'BRL', 'Alex', 'Lodging', 'Equal');
+  await add('Airport taxi', '200.00', 'BRL', 'Alex', 'Transport', 'Equal');
   await add('Dinner downtown', '320.00', 'BRL', 'Ana', 'Food', 'Equal');
   await add('Boat tour', '480.00', 'BRL', 'Bruno', 'Activities', 'Equal');
   await add('Groceries', '156.00', 'BRL', 'Carla', 'Groceries', 'Equal');

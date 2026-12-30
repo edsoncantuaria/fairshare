@@ -1,6 +1,8 @@
 import React from 'react';
-import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { AppModal } from './AppModal';
+import { PressScale } from './PressScale';
 
 interface ConfirmModalProps {
   visible: boolean;
@@ -24,82 +26,50 @@ export function ConfirmModal({
   onCancel,
 }: ConfirmModalProps) {
   const { theme } = useTheme();
-  const { colors, font } = theme;
+  const { colors, font, radius } = theme;
+  const tone = destructive ? colors.danger : colors.accent;
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel}>
-      <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-          <Text style={[styles.title, { color: colors.ink, fontFamily: font.display }]}>
-            {title}
+    <AppModal label={title} visible={visible} onClose={onCancel} maxWidth={460}>
+      <Text style={[styles.title, { color: colors.ink, fontFamily: font.display }]}>{title}</Text>
+      <Text style={[styles.message, { color: colors.muted, fontFamily: font.body }]}>
+        {message}
+      </Text>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={cancelLabel}
+          onPress={onCancel}
+          style={[styles.btn, { borderColor: colors.line, borderRadius: radius.md }]}
+        >
+          <Text style={[styles.btnText, { color: colors.ink, fontFamily: font.bodySemiBold }]}>
+            {cancelLabel}
           </Text>
-          <Text style={[styles.message, { color: colors.muted, fontFamily: font.body }]}>
-            {message}
+        </Pressable>
+        <PressScale
+          accessibilityLabel={confirmLabel}
+          onPress={onConfirm}
+          style={[
+            styles.btn,
+            { backgroundColor: tone, borderColor: tone, borderRadius: radius.md },
+          ]}
+        >
+          <Text
+            style={[
+              styles.btnText,
+              { color: destructive ? colors.onDanger : colors.onAccent, fontFamily: font.bodyBold },
+            ]}
+          >
+            {confirmLabel}
           </Text>
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={cancelLabel}
-              onPress={onCancel}
-              style={[styles.btn, { borderColor: colors.line, backgroundColor: colors.surface }]}
-            >
-              <Text style={[styles.btnText, { color: colors.ink, fontFamily: font.bodySemiBold }]}>
-                {cancelLabel}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={confirmLabel}
-              onPress={onConfirm}
-              style={[
-                styles.btn,
-                {
-                  backgroundColor: destructive ? colors.danger : colors.accent,
-                  borderColor: destructive ? colors.danger : colors.accent,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.btnText,
-                  {
-                    color: destructive ? colors.onDanger : colors.onAccent,
-                    fontFamily: font.bodyBold,
-                  },
-                ]}
-              >
-                {confirmLabel}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
+        </PressScale>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(20, 16, 31, 0.55)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 22,
-    gap: 12,
-    maxWidth: 460,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  title: {
-    fontSize: 22,
-  },
-  message: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  title: { fontSize: 22, letterSpacing: -0.5 },
+  message: { fontSize: 15, lineHeight: 22 },
   actions: {
     flexDirection: 'row',
     gap: 10,
@@ -111,12 +81,9 @@ const styles = StyleSheet.create({
     minHeight: 46,
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btnText: {
-    fontSize: 14,
-  },
+  btnText: { fontSize: 14 },
 });

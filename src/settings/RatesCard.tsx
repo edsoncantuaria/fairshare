@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/appStore';
 import { nowIso } from '../domain/id';
 import { formatMinor, getCurrency } from '../domain/currencies';
+import { PressScale } from '../components/PressScale';
+import { useToast } from '../components/ToastContext';
 import type { ExchangeRate, Group } from '../domain/types';
 import type { AppTheme, SettingsStyles } from './styles';
 
@@ -12,16 +14,15 @@ export function RatesCard({
   rates,
   styles,
   theme,
-  onMessage,
 }: {
   group: Group;
   rates: Record<string, ExchangeRate>;
   styles: SettingsStyles;
   theme: AppTheme;
-  onMessage: (message: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { saveRate, deleteRate } = useAppStore();
+  const showToast = useToast();
   const defaultOther = group.baseCurrency === 'USD' ? 'EUR' : 'USD';
   const [rateCurrency, setRateCurrency] = useState(defaultOther);
   const [rateValue, setRateValue] = useState('');
@@ -29,7 +30,7 @@ export function RatesCard({
   const saveRateAction = async () => {
     const val = Number(rateValue.replace(',', '.'));
     if (!Number.isFinite(val) || val <= 0) {
-      onMessage(t('errors.invalidAmount'));
+      showToast(t('errors.invalidAmount'), 'error');
       return;
     }
     const str = rateValue.replace(',', '.').trim();
@@ -44,7 +45,6 @@ export function RatesCard({
       updatedAt: nowIso(),
     });
     setRateValue('');
-    onMessage('');
   };
 
   // Live example: 40 units of rateCurrency converted to baseCurrency
@@ -108,7 +108,7 @@ export function RatesCard({
           placeholderTextColor={theme.colors.muted}
           keyboardType="decimal-pad"
         />
-        <Pressable
+        <PressScale
           accessibilityRole="button"
           accessibilityLabel={t('common.save')}
           onPress={() => {
@@ -117,7 +117,7 @@ export function RatesCard({
           style={styles.primarySmall}
         >
           <Text style={styles.primarySmallText}>{t('common.save')}</Text>
-        </Pressable>
+        </PressScale>
       </View>
 
       {sampleBaseMinor !== null ? (

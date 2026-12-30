@@ -58,7 +58,7 @@ export function ExpenseSplitPreview({ title, lines, emptyLabel, error }: Expense
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: 12,
     padding: 16,
     gap: 8,
   },

@@ -1,6 +1,6 @@
 # Privacy
 
-Fairshare works offline-first and keeps data on the device.
+Pario works offline-first and keeps data on the device.
 
 - No account, no analytics, no ad tracking, no server sync.
 - Group data, expenses, settlements, and exchange rates are stored locally on the device.

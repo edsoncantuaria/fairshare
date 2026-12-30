@@ -1,16 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Fairshare">
-  <rect width="512" height="512" rx="96" fill="#6D28D9"/>
-  <!-- dotted route -->
-  <line x1="150" y1="104" x2="150" y2="408" stroke="#B7A8F0" stroke-width="12" stroke-dasharray="2 30" stroke-linecap="round"/>
-  <!-- stops -->
-  <circle cx="150" cy="128" r="34" fill="#FFFFFF"/>
-  <circle cx="150" cy="128" r="16" fill="#6D28D9"/>
-  <circle cx="150" cy="256" r="34" fill="#4ADE80"/>
-  <circle cx="150" cy="256" r="16" fill="#14532D"/>
-  <circle cx="150" cy="384" r="34" fill="#FDBA74"/>
-  <circle cx="150" cy="384" r="16" fill="#7C2D12"/>
-  <!-- stop cards -->
-  <rect x="224" y="96" width="196" height="64" rx="32" fill="#FFFFFF"/>
-  <rect x="224" y="224" width="150" height="64" rx="32" fill="#ECE8F6"/>
-  <rect x="224" y="352" width="176" height="64" rx="32" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Pario">
+  <rect width="512" height="512" rx="96" fill="#882144"/>
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M146 112H272a96 96 0 0 1 0 192H210v96h-64Zm64 58v76h58a38 38 0 0 0 0-76Z"/>
 </svg>

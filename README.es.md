@@ -1,15 +1,15 @@
 <a id="readme-top"></a>
-<p align="center"><img src="assets/brand/logo.svg" width="96" alt="Fairshare"></p>
-<h1 align="center">Fairshare</h1>
+<p align="center"><img src="assets/brand/logo.svg" width="96" alt="Pario"></p>
+<h1 align="center">Pario</h1>
 <p align="center">Divide el viaje. Salda con las menos transferencias.</p>
 <p align="center">[English](README.md) · [Português](README.pt-BR.md) · Español</p>
 
-<p align="center"><img src="docs/assets/preview.gif" width="320" alt="Pantallas de grupo y saldado de Fairshare"></p>
+<p align="center"><img src="docs/assets/preview.gif" width="320" alt="Pantallas de grupo y saldado de Pario"></p>
 
-Fairshare es un cuaderno local (offline-first) para dividir gastos de viaje o vivienda temporal. Registra quién pagó, quién participó y sugiere el menor conjunto de transferencias para saldar cuentas. Sin cuenta, sin servidor.
+Pario es un cuaderno local (offline-first) para dividir gastos de viaje o vivienda temporal. Registra quién pagó, quién participó y sugiere el menor conjunto de transferencias para saldar cuentas. Sin cuenta, sin servidor.
 
 > [!IMPORTANT]
-> Local-first: todo se queda en el dispositivo. Fairshare no mueve dinero; dice quién debe a quién.
+> Local-first: todo se queda en el dispositivo. Pario no mueve dinero; dice quién debe a quién.
 
 ## Qué no es
 
@@ -28,7 +28,10 @@ Salida esperada: la app abre en la lista de grupos en el idioma del sistema, sin
 
 ## Funcionalidades
 
-- **Diseño "A Rota"**: viajes como rutas verticales punteadas con pines por persona, barra inferior con botón central `+` violeta, teclado numérico grande con vista previa en vivo y modo noche (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Diseño Warm Paper & Burgundy**: gasto en 2 pasos con teclado numérico y vista previa en vivo, barra inferior con `+` central, búsqueda por descripción, dos columnas en pantallas anchas, temas claro y oscuro (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Verificar antes de pagar**: cada transferencia sugerida tiene un recibo con emisor, importe, validez y código de integridad; copiar el recibo o el Pix exige confirmar quién recibe.
+- Añade una persona sin perder el borrador del gasto; las claves Pix de teléfono, CPF y CNPJ se formatean.
+- La importación JSON muestra una vista previa (viaje, moneda, cantidades, código de integridad) antes de guardar.
 - Personas (2–30) con color de pin y clave Pix opcional, gastos, pagos totales o parciales, tipo de cambio manual con ejemplo en vivo.
 - Modos de división: igual, por partes, por importes exactos y por porcentajes, con opción de recordar la última división.
 - Aritmética entera en unidad menor (monedas de 0, 2 y 3 decimales como JPY/KWD).
@@ -46,6 +49,8 @@ Salida esperada: la app abre en la lista de grupos en el idioma del sistema, sin
 | Los importes exactos deben sumar el total; los porcentajes deben sumar 100%; sin participantes desconocidos, duplicados o vacíos; sin importes negativos | `tests/domain/split.test.ts` |
 | El saldado es óptimo hasta 10 saldos distintos de cero y se contrasta con fuerza bruta | `tests/domain/settle.test.ts` |
 | Payload Pix EMV/BR Code, sanitización ASCII y CRC16-CCITT | `tests/domain/pix.test.ts` |
+| Las claves Pix de teléfono, CPF y CNPJ se formatean y vuelven al formato BR Code | `tests/domain/masks.test.ts` |
+| El código del recibo es determinista, vence en 7 días y exige confirmar la identidad | `tests/domain/verification.test.ts` |
 | La conversión de moneda exige una tasa válida | `tests/domain/money.test.ts` |
 | La importación rechaza JSON inválido, versión de esquema ausente y grupo distinto; los duplicados se omiten; `pixKey` retrocompatible | `tests/domain/exportImport.test.ts` |
 | Toda clave de texto existe en inglés, portugués y español | `tests/domain/i18n.test.ts` |

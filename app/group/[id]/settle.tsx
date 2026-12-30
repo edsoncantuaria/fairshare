@@ -1,14 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  Pressable,
-  StyleSheet,
-  Modal,
-  TextInput,
-  Platform,
-} from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGlobalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -17,21 +8,19 @@ import { useAppStore } from '../../../src/store/appStore';
 import { computeBalances } from '../../../src/domain/balances';
 import { computeSettlements } from '../../../src/domain/settle';
 import { formatMinor, parseAmountToMinor, getCurrency } from '../../../src/domain/currencies';
-import { buildPixPayload } from '../../../src/domain/pix';
 import { createId, nowIso, todayDate } from '../../../src/domain/id';
+import { formatPixOrPhone } from '../../../src/domain/masks';
 import { AvatarTag } from '../../../src/components/AvatarTag';
 import { RouteBadge } from '../../../src/components/RouteBadge';
+import { AppModal } from '../../../src/components/AppModal';
+import { Columns } from '../../../src/components/Columns';
 import { ConfirmModal } from '../../../src/components/ConfirmModal';
+import { PressScale } from '../../../src/components/PressScale';
+import { ReceiptModal } from '../../../src/components/ReceiptModal';
+import { SettledStamp } from '../../../src/components/SettledStamp';
+import { useToast } from '../../../src/components/ToastContext';
+import { SHELL_MAX_WIDTH } from '../../../src/hooks/useWideLayout';
 import type { Transfer } from '../../../src/domain/types';
-
-async function copyTextToClipboard(text: string): Promise<void> {
-  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const Clipboard = await import('expo-clipboard');
-  await Clipboard.setStringAsync(text);
-}
 
 export default function SettleScreen() {
   const { id } = useGlobalSearchParams<{ id: string }>();
@@ -53,7 +42,8 @@ export default function SettleScreen() {
   const rates = useMemo(() => ratesByGroup[id ?? ''] ?? {}, [ratesByGroup, id]);
 
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [receiptFor, setReceiptFor] = useState<Transfer | null>(null);
+  const showToast = useToast();
   const [pixDrafts, setPixDrafts] = useState<Record<string, string>>({});
   const [payingTransfer, setPayingTransfer] = useState<Transfer | null>(null);
   const [payAmountText, setPayAmountText] = useState('');
@@ -130,32 +120,18 @@ export default function SettleScreen() {
     });
     setPayingTransfer(null);
     setPayError('');
-  };
-
-  const onCopyPix = async (tr: Transfer, idx: number, pixKey: string) => {
-    const receiver = memberOf(tr.toMemberId);
-    const payload = buildPixPayload({
-      pixKey,
-      merchantName: receiver?.name ?? 'Fairshare',
-      amountMinor: tr.amountMinor,
-      txid: `FS${group.id.slice(0, 8)}${idx + 1}`,
-    });
-    await copyTextToClipboard(payload);
-    const idKey = `${tr.fromMemberId}-${tr.toMemberId}-${idx}`;
-    setCopiedKey(idKey);
-    setTimeout(() => {
-      setCopiedKey((cur) => (cur === idKey ? null : cur));
-    }, 2500);
+    showToast(t('toast.paymentRecorded'));
   };
 
   const saveMemberPixKey = async (memberId: string) => {
-    const key = (pixDrafts[memberId] ?? '').trim();
+    const key = formatPixOrPhone(pixDrafts[memberId] ?? '').trim();
     if (!key) return;
     await updateGroup({
       ...group,
       members: group.members.map((m) => (m.id === memberId ? { ...m, pixKey: key } : m)),
     });
     setPixDrafts((prev) => ({ ...prev, [memberId]: '' }));
+    showToast(t('toast.pixSaved'));
   };
 
   const parsedPayMinor = payingTransfer
@@ -194,212 +170,227 @@ export default function SettleScreen() {
           />
         </View>
 
-        <View style={styles.heroCard}>
-          <View style={styles.heroAccentBar} />
-          <View style={styles.heroTop}>
-            <Text style={styles.sectionLabel}>{t('settle.myCurrentBalance')}</Text>
-            <RouteBadge label={myBadgeLabel} tone={myTone} />
-          </View>
-          <Text style={[styles.heroAmount, { color: myAmountColor }]}>
-            {formatMinor(Math.abs(myNet), group.baseCurrency, locale)}
-          </Text>
-          <Text style={styles.muted}>
-            {suggestions.length === 0
-              ? t('settle.noTransfersHint')
-              : t('settle.minTransfersHint', { count: suggestions.length })}
-          </Text>
-        </View>
-
-        <Text style={styles.sectionLabel}>{t('settle.suggested')}</Text>
-        {suggestions.length === 0 ? (
-          <View style={styles.settledCard}>
-            <RouteBadge label={t('settle.allSettled')} tone="settled" />
-            <Text style={styles.emptyTitle}>{t('settle.noTransfers')}</Text>
-            <Text style={styles.muted}>{t('settle.noTransfersHint')}</Text>
-          </View>
-        ) : (
-          suggestions.map((tr, i) => {
-            const fromMember = memberOf(tr.fromMemberId);
-            const toMember = memberOf(tr.toMemberId);
-            const formattedAmt = formatMinor(tr.amountMinor, group.baseCurrency, locale);
-            const rowKey = `${tr.fromMemberId}-${tr.toMemberId}-${i}`;
-            const isCopied = copiedKey === rowKey;
-            const showPix = group.baseCurrency === 'BRL';
-
-            return (
-              <View key={rowKey} testID={`suggested-transfer-${i}`} style={styles.transferCard}>
-                <View style={styles.transferTop}>
-                  <AvatarTag
-                    name={fromMember?.name ?? '?'}
-                    color={fromMember?.color ?? theme.colors.accent}
-                    size={34}
-                  />
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={styles.transferNames}>
-                      {nameOf(tr.fromMemberId)} → {nameOf(tr.toMemberId)}
-                    </Text>
-                    <RouteBadge
-                      label={t('settle.remainingBadge', { amount: formattedAmt })}
-                      tone="pending"
-                      showPrefix={false}
-                    />
-                  </View>
-                  <Text style={styles.amountMono}>{formattedAmt}</Text>
-                </View>
-
-                {showPix ? (
-                  toMember?.pixKey ? (
-                    <View style={styles.pixBox}>
-                      <Text style={styles.pixText} numberOfLines={1}>
-                        Pix: {toMember.pixKey}
-                      </Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('settle.copyPix')} ${nameOf(tr.toMemberId)}`}
-                        onPress={() => {
-                          void onCopyPix(tr, i, toMember.pixKey!);
-                        }}
-                        style={styles.pixCopyBtn}
-                      >
-                        <Text style={styles.pixCopyBtnText}>
-                          {isCopied ? t('settle.copied') : t('settle.copyPix')}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <View style={styles.pixAddRow}>
-                      <TextInput
-                        accessibilityLabel={`${t('members.pixKey')} ${nameOf(tr.toMemberId)}`}
-                        style={styles.pixInput}
-                        value={pixDrafts[tr.toMemberId] ?? ''}
-                        onChangeText={(v) =>
-                          setPixDrafts((prev) => ({ ...prev, [tr.toMemberId]: v }))
-                        }
-                        placeholder={t('settle.pixKeyPlaceholder')}
-                        placeholderTextColor={theme.colors.muted}
-                      />
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${t('settle.savePixKey')} ${nameOf(tr.toMemberId)}`}
-                        onPress={() => {
-                          void saveMemberPixKey(tr.toMemberId);
-                        }}
-                        style={styles.pixCopyBtn}
-                      >
-                        <Text style={styles.pixCopyBtnText}>{t('settle.savePixKey')}</Text>
-                      </Pressable>
-                    </View>
-                  )
-                ) : null}
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('settle.markPaid')} ${nameOf(tr.fromMemberId)} ${nameOf(tr.toMemberId)}`}
-                  onPress={() => openPaymentSheet(tr)}
-                  style={styles.primaryButton}
-                >
-                  <Text style={styles.primaryButtonText}>{t('settle.markPaid')}</Text>
-                </Pressable>
+        <Columns
+          left={
+            <View style={styles.heroCard}>
+              <View style={styles.heroTop}>
+                <Text style={styles.sectionLabel}>{t('settle.myCurrentBalance')}</Text>
+                <RouteBadge label={myBadgeLabel} tone={myTone} />
               </View>
-            );
-          })
-        )}
-
-        <Text style={[styles.sectionLabel, { marginTop: 6 }]}>{t('settle.recorded')}</Text>
-        {settlements.length === 0 ? (
-          <Text style={styles.muted}>{t('settle.noRecorded')}</Text>
-        ) : (
-          settlements.map((s) => {
-            const fromMember = memberOf(s.fromMemberId);
-            return (
-              <View key={s.id} testID={`recorded-payment-${s.id}`} style={styles.recordedCard}>
-                <View style={styles.recordedRow}>
-                  <AvatarTag
-                    name={fromMember?.name ?? '?'}
-                    color={fromMember?.color ?? theme.colors.accent}
-                    size={32}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.transferNames}>
-                      {nameOf(s.fromMemberId)} → {nameOf(s.toMemberId)}
-                    </Text>
-                    <Text style={styles.muted}>
-                      {s.date}
-                      {s.note ? ` · ${s.note}` : ''}
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                    <Text style={styles.amountMono}>
-                      {formatMinor(s.amountMinor, s.currency, locale)}
-                    </Text>
-                    <RouteBadge label={t('settle.paidBadge')} tone="settled" />
-                  </View>
-                </View>
-                <View style={styles.recordedFooter}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('common.delete')} ${nameOf(s.fromMemberId)} ${nameOf(s.toMemberId)}`}
-                    onPress={() => setConfirmDelete(s.id)}
-                    style={styles.dangerSmall}
-                  >
-                    <Text style={styles.dangerSmallText}>{t('common.delete')}</Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })
-        )}
-
-        <Modal
-          visible={!!payingTransfer}
-          transparent
-          animationType="none"
-          onRequestClose={() => setPayingTransfer(null)}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>{t('settle.registerPaymentTitle')}</Text>
-              {payingTransfer ? (
-                <Text style={styles.transferNames}>
-                  {nameOf(payingTransfer.fromMemberId)} → {nameOf(payingTransfer.toMemberId)}
-                </Text>
-              ) : null}
-              <Text style={styles.sectionLabel}>{t('settle.paymentAmountLabel')}</Text>
-              <TextInput
-                accessibilityLabel={t('settle.paymentAmountLabel')}
-                style={styles.input}
-                value={payAmountText}
-                onChangeText={setPayAmountText}
-                keyboardType="decimal-pad"
-                placeholderTextColor={theme.colors.muted}
-              />
-              {isPartialDraft ? (
-                <Text style={styles.partialNotice}>{t('settle.partialHint')}</Text>
-              ) : null}
-              {payError ? <Text style={styles.errorText}>{payError}</Text> : null}
-              <View style={styles.modalActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.cancel')}
-                  onPress={() => setPayingTransfer(null)}
-                  style={styles.secondaryButton}
-                >
-                  <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('settle.confirmPayment')}
-                  onPress={() => {
-                    void confirmPayment();
-                  }}
-                  style={styles.primarySmall}
-                >
-                  <Text style={styles.primarySmallText}>{t('settle.confirmPayment')}</Text>
-                </Pressable>
-              </View>
+              <Text style={[styles.heroAmount, { color: myAmountColor }]}>
+                {formatMinor(Math.abs(myNet), group.baseCurrency, locale)}
+              </Text>
+              <Text style={styles.muted}>
+                {suggestions.length === 0
+                  ? t('settle.noTransfersHint')
+                  : t('settle.minTransfersHint', { count: suggestions.length })}
+              </Text>
             </View>
+          }
+          right={
+            <>
+              <Text style={styles.sectionLabel}>{t('settle.suggested')}</Text>
+              {suggestions.length === 0 ? (
+                <View style={styles.settledCard}>
+                  <SettledStamp label={t('settle.stamp')} />
+                  <Text style={styles.emptyTitle}>{t('settle.noTransfers')}</Text>
+                  <Text style={styles.muted}>{t('settle.noTransfersHint')}</Text>
+                </View>
+              ) : (
+                suggestions.map((tr, i) => {
+                  const fromMember = memberOf(tr.fromMemberId);
+                  const toMember = memberOf(tr.toMemberId);
+                  const formattedAmt = formatMinor(tr.amountMinor, group.baseCurrency, locale);
+                  const rowKey = `${tr.fromMemberId}-${tr.toMemberId}-${i}`;
+                  const showPix = group.baseCurrency === 'BRL';
+
+                  return (
+                    <View
+                      key={rowKey}
+                      testID={`suggested-transfer-${i}`}
+                      style={styles.transferCard}
+                    >
+                      <View style={styles.transferTop}>
+                        <AvatarTag
+                          name={fromMember?.name ?? '?'}
+                          color={fromMember?.color ?? theme.colors.accent}
+                          size={34}
+                        />
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <Text style={styles.transferNames}>
+                            {nameOf(tr.fromMemberId)} → {nameOf(tr.toMemberId)}
+                          </Text>
+                          <RouteBadge
+                            label={t('settle.remainingBadge', { amount: formattedAmt })}
+                            tone="pending"
+                            showPrefix={false}
+                          />
+                        </View>
+                        <Text style={styles.amountMono}>{formattedAmt}</Text>
+                      </View>
+
+                      {showPix ? (
+                        toMember?.pixKey ? (
+                          <View style={styles.pixBox}>
+                            <Text style={styles.pixText} numberOfLines={1}>
+                              Pix: {toMember.pixKey}
+                            </Text>
+                          </View>
+                        ) : (
+                          <View style={styles.pixAddRow}>
+                            <TextInput
+                              accessibilityLabel={`${t('members.pixKey')} ${nameOf(tr.toMemberId)}`}
+                              style={styles.pixInput}
+                              value={pixDrafts[tr.toMemberId] ?? ''}
+                              onChangeText={(v) =>
+                                setPixDrafts((prev) => ({ ...prev, [tr.toMemberId]: v }))
+                              }
+                              onBlur={() =>
+                                setPixDrafts((prev) => ({
+                                  ...prev,
+                                  [tr.toMemberId]: formatPixOrPhone(prev[tr.toMemberId] ?? ''),
+                                }))
+                              }
+                              placeholder={t('settle.pixKeyPlaceholder')}
+                              placeholderTextColor={theme.colors.muted}
+                            />
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`${t('settle.savePixKey')} ${nameOf(tr.toMemberId)}`}
+                              onPress={() => {
+                                void saveMemberPixKey(tr.toMemberId);
+                              }}
+                              style={styles.pixSaveBtn}
+                            >
+                              <Text style={styles.pixSaveBtnText}>{t('settle.savePixKey')}</Text>
+                            </Pressable>
+                          </View>
+                        )
+                      ) : null}
+
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('settle.verifyShare')} ${nameOf(tr.fromMemberId)} ${nameOf(tr.toMemberId)}`}
+                        onPress={() => setReceiptFor(tr)}
+                        style={styles.secondaryButton}
+                      >
+                        <Text style={styles.secondaryButtonText}>{t('settle.verifyShare')}</Text>
+                      </Pressable>
+                      <PressScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('settle.markPaid')} ${nameOf(tr.fromMemberId)} ${nameOf(tr.toMemberId)}`}
+                        onPress={() => openPaymentSheet(tr)}
+                        style={styles.primaryButton}
+                      >
+                        <Text style={styles.primaryButtonText}>{t('settle.markPaid')}</Text>
+                      </PressScale>
+                    </View>
+                  );
+                })
+              )}
+
+              <Text style={[styles.sectionLabel, { marginTop: 6 }]}>{t('settle.recorded')}</Text>
+              {settlements.length === 0 ? (
+                <Text style={styles.muted}>{t('settle.noRecorded')}</Text>
+              ) : (
+                settlements.map((s) => {
+                  const fromMember = memberOf(s.fromMemberId);
+                  return (
+                    <View
+                      key={s.id}
+                      testID={`recorded-payment-${s.id}`}
+                      style={styles.recordedCard}
+                    >
+                      <View style={styles.recordedRow}>
+                        <AvatarTag
+                          name={fromMember?.name ?? '?'}
+                          color={fromMember?.color ?? theme.colors.accent}
+                          size={32}
+                        />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.transferNames}>
+                            {nameOf(s.fromMemberId)} → {nameOf(s.toMemberId)}
+                          </Text>
+                          <Text style={styles.muted}>
+                            {s.date}
+                            {s.note ? ` · ${s.note}` : ''}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                          <Text style={styles.amountMono}>
+                            {formatMinor(s.amountMinor, s.currency, locale)}
+                          </Text>
+                          <SettledStamp label={t('settle.stamp')} />
+                        </View>
+                      </View>
+                      <View style={styles.recordedFooter}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t('common.delete')} ${nameOf(s.fromMemberId)} ${nameOf(s.toMemberId)}`}
+                          onPress={() => setConfirmDelete(s.id)}
+                          style={styles.dangerSmall}
+                        >
+                          <Text style={styles.dangerSmallText}>{t('common.delete')}</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })
+              )}
+            </>
+          }
+        />
+
+        <AppModal
+          label={t('settle.registerPaymentTitle')}
+          visible={!!payingTransfer}
+          onClose={() => setPayingTransfer(null)}
+          maxWidth={460}
+        >
+          <Text style={styles.modalTitle}>{t('settle.registerPaymentTitle')}</Text>
+          {payingTransfer ? (
+            <Text style={styles.transferNames}>
+              {nameOf(payingTransfer.fromMemberId)} → {nameOf(payingTransfer.toMemberId)}
+            </Text>
+          ) : null}
+          <Text style={styles.sectionLabel}>{t('settle.paymentAmountLabel')}</Text>
+          <TextInput
+            accessibilityLabel={t('settle.paymentAmountLabel')}
+            style={styles.input}
+            value={payAmountText}
+            onChangeText={setPayAmountText}
+            keyboardType="decimal-pad"
+            placeholderTextColor={theme.colors.muted}
+          />
+          {isPartialDraft ? (
+            <Text style={styles.partialNotice}>{t('settle.partialHint')}</Text>
+          ) : null}
+          {payError ? <Text style={styles.errorText}>{payError}</Text> : null}
+          <View style={styles.modalActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.cancel')}
+              onPress={() => setPayingTransfer(null)}
+              style={styles.secondaryButton}
+            >
+              <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
+            </Pressable>
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel={t('settle.confirmPayment')}
+              onPress={() => {
+                void confirmPayment();
+              }}
+              style={styles.primarySmall}
+            >
+              <Text style={styles.primarySmallText}>{t('settle.confirmPayment')}</Text>
+            </PressScale>
           </View>
-        </Modal>
+        </AppModal>
+
+        {receiptFor ? (
+          <ReceiptModal group={group} transfer={receiptFor} onClose={() => setReceiptFor(null)} />
+        ) : null}
 
         <ConfirmModal
           visible={!!confirmDelete}
@@ -430,7 +421,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       padding: 20,
       paddingTop: 16,
       gap: 14,
-      maxWidth: 540,
+      maxWidth: SHELL_MAX_WIDTH,
       width: '100%',
       alignSelf: 'center',
       paddingBottom: 40,
@@ -448,23 +439,15 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
-    title: { fontFamily: font.display, fontSize: 26, color: colors.ink },
+    title: { fontFamily: font.display, fontSize: 26, letterSpacing: -0.6, color: colors.ink },
     heroCard: {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 18,
       gap: 8,
       overflow: 'hidden',
-    },
-    heroAccentBar: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 4,
-      backgroundColor: colors.accent,
     },
     heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     heroAmount: { fontFamily: font.display, fontSize: 36, letterSpacing: -1 },
@@ -479,7 +462,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 20,
       gap: 8,
     },
@@ -488,30 +471,41 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 16,
       gap: 12,
     },
     transferTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     transferNames: { fontFamily: font.bodyBold, fontSize: 15, color: colors.ink },
-    amountMono: { fontFamily: font.monoSemiBold, fontSize: 16, color: colors.ink },
+    amountMono: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 16,
+      color: colors.ink,
+    },
     pixBox: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 10,
       backgroundColor: colors.recess,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingHorizontal: 12,
       paddingVertical: 8,
     },
-    pixText: { fontFamily: font.mono, fontSize: 12, color: colors.ink, flex: 1 },
+    pixText: {
+      fontFamily: font.mono,
+      fontVariant: ['tabular-nums'],
+      fontSize: 12,
+      color: colors.ink,
+      flex: 1,
+    },
     pixAddRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
       backgroundColor: colors.recess,
-      borderRadius: 14,
+      borderRadius: 8,
       padding: 8,
     },
     pixInput: {
@@ -522,27 +516,27 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       fontSize: 13,
       color: colors.ink,
       backgroundColor: colors.surface,
-      borderRadius: 10,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
     },
-    pixCopyBtn: {
+    pixSaveBtn: {
       minHeight: 38,
       paddingHorizontal: 14,
-      borderRadius: 10,
+      borderRadius: 8,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    pixCopyBtnText: { fontFamily: font.bodyBold, fontSize: 12, color: colors.ink },
+    pixSaveBtnText: { fontFamily: font.bodyBold, fontSize: 12, color: colors.ink },
     primaryButton: {
       minHeight: 48,
       paddingVertical: 12,
       paddingHorizontal: 18,
       backgroundColor: colors.accent,
-      borderRadius: 14,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -551,7 +545,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 16,
       gap: 10,
     },
@@ -560,7 +554,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     dangerSmall: {
       minHeight: 36,
       paddingHorizontal: 12,
-      borderRadius: 10,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.danger,
       alignItems: 'center',
@@ -568,29 +562,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     },
     dangerSmallText: { fontFamily: font.bodySemiBold, fontSize: 12, color: colors.dangerText },
     muted: { fontFamily: font.body, fontSize: 13, color: colors.muted },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(20, 16, 31, 0.55)',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    modalCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.line,
-      padding: 22,
-      gap: 12,
-      maxWidth: 460,
-      width: '100%',
-      alignSelf: 'center',
-    },
-    modalTitle: { fontFamily: font.display, fontSize: 22, color: colors.ink },
+    modalTitle: { fontFamily: font.display, fontSize: 22, letterSpacing: -0.6, color: colors.ink },
     input: {
       minHeight: 46,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingHorizontal: 14,
       fontFamily: font.mono,
       fontSize: 16,
@@ -603,7 +580,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       color: colors.accentDeep,
       backgroundColor: colors.accentSoft,
       padding: 10,
-      borderRadius: 10,
+      borderRadius: 8,
     },
     errorText: { fontFamily: font.bodySemiBold, fontSize: 13, color: colors.oweText },
     modalActions: {
@@ -616,7 +593,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     secondaryButton: {
       minHeight: 46,
       paddingHorizontal: 16,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.surface,
@@ -627,7 +604,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     primarySmall: {
       minHeight: 46,
       paddingHorizontal: 18,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: colors.accent,
       alignItems: 'center',
       justifyContent: 'center',

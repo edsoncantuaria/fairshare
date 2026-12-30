@@ -22,7 +22,12 @@ import { AvatarTag } from '../../../src/components/AvatarTag';
 import { NumericKeypad } from '../../../src/components/NumericKeypad';
 import { RouteBadge } from '../../../src/components/RouteBadge';
 import { ConfirmModal } from '../../../src/components/ConfirmModal';
-import type { SplitMode, Expense, SplitShare } from '../../../src/domain/types';
+import { AddMemberModal } from '../../../src/components/AddMemberModal';
+import { Columns } from '../../../src/components/Columns';
+import { PressScale } from '../../../src/components/PressScale';
+import { useToast } from '../../../src/components/ToastContext';
+import { SHELL_MAX_WIDTH } from '../../../src/hooks/useWideLayout';
+import type { SplitMode, Expense, SplitShare, Member } from '../../../src/domain/types';
 
 const CATEGORIES = [
   'food',
@@ -51,6 +56,9 @@ export default function AddExpenseScreen() {
     setLastSplitMode,
   } = useAppStore();
   const router = useRouter();
+  const showToast = useToast();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [addingFor, setAddingFor] = useState<'payer' | 'participants' | null>(null);
   const group = groups.find((g) => g.id === id);
   const existing = (expensesByGroup[id ?? ''] ?? []).find((e) => e.id === expenseId);
 
@@ -77,6 +85,7 @@ export default function AddExpenseScreen() {
   useEffect(() => {
     const key = `${id ?? ''}:${expenseId ?? 'new'}`;
     if (!group || initializedFor === key) return;
+    setStep(1);
     if (existing) {
       setDescription(existing.description);
       const cur = getCurrency(existing.currency);
@@ -241,10 +250,12 @@ export default function AddExpenseScreen() {
     setError('');
     if (!description.trim()) {
       setError(t('expense.descriptionRequired'));
+      setStep(1);
       return;
     }
     if (!amountMinor || amountMinor <= 0) {
       setError(t('expense.amountRequired'));
+      setStep(1);
       return;
     }
     if (participantIds.length === 0) {
@@ -285,6 +296,7 @@ export default function AddExpenseScreen() {
       updatedAt: ts,
     };
     await saveExpense(expense);
+    showToast(t(existing ? 'toast.expenseUpdated' : 'toast.expenseAdded'));
     setInitializedFor(null);
     router.push(`/group/${group.id}`);
   };
@@ -293,9 +305,26 @@ export default function AddExpenseScreen() {
     if (!existing) return;
     await deleteExpense(existing.id, group.id);
     setShowDeleteModal(false);
+    showToast(t('toast.expenseDeleted'));
     setInitializedFor(null);
     router.push(`/group/${group.id}`);
   };
+
+  const onMemberAdded = (member: Member) => {
+    setParticipantIds((prev) => [...prev, member.id]);
+    if (addingFor === 'payer') setPayerId(member.id);
+  };
+
+  const addMemberButton = (target: 'payer' | 'participants', section: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('members.addNew')} · ${section}`}
+      onPress={() => setAddingFor(target)}
+      style={styles.secondarySmall}
+    >
+      <Text style={styles.secondarySmallText}>{t('members.addNew')}</Text>
+    </Pressable>
+  );
 
   const displayAmount =
     amountMinor && amountMinor > 0
@@ -328,305 +357,358 @@ export default function AddExpenseScreen() {
           <RouteBadge label={currency} tone="neutral" showPrefix={false} />
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.amountHeaderRow}>
-            <Text style={styles.sectionLabel}>{t('expense.amountSection')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.currencyRow}>
-                {[group.baseCurrency, 'BRL', 'USD', 'EUR', 'GBP', 'JPY']
-                  .filter((v, i, a) => a.indexOf(v) === i)
-                  .map((c) => (
-                    <Pressable
-                      key={c}
-                      accessibilityRole="button"
-                      accessibilityLabel={c}
-                      accessibilityState={{ selected: currency === c }}
-                      onPress={() => setCurrency(c)}
-                      style={[styles.currencyPill, currency === c && styles.currencyPillActive]}
-                    >
-                      <Text
-                        style={[
-                          styles.currencyPillText,
-                          currency === c && styles.currencyPillTextActive,
-                        ]}
-                      >
-                        {c}
-                      </Text>
-                    </Pressable>
-                  ))}
-              </View>
-            </ScrollView>
-          </View>
-
-          <View style={styles.amountDisplayBox}>
-            <Text style={styles.amountHero} testID="live-amount-display">
-              {displayAmount}
-            </Text>
-            <TextInput
-              accessibilityLabel={t('expense.amount')}
-              style={styles.amountInlineInput}
-              value={amountText}
-              onChangeText={setAmountText}
-              placeholder={curInfo.decimals === 0 ? '0' : `0${decimalSep}00`}
-              placeholderTextColor={theme.colors.muted}
-              keyboardType="decimal-pad"
-            />
-          </View>
-
-          <NumericKeypad
-            decimalSeparator={decimalSep}
-            allowDecimal={curInfo.decimals > 0}
-            onDigit={onKeypadDigit}
-            onDecimal={onKeypadDecimal}
-            onBackspace={onKeypadBackspace}
-            backspaceLabel={t('expense.backspace')}
-          />
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{t('expense.description')}</Text>
-          <TextInput
-            accessibilityLabel={t('expense.description')}
-            style={styles.input}
-            value={description}
-            onChangeText={setDescription}
-            placeholder={t('expense.description')}
-            placeholderTextColor={theme.colors.muted}
-          />
-
-          <Text style={styles.sectionLabel}>{t('common.date')}</Text>
-          <TextInput
-            accessibilityLabel={t('common.date')}
-            style={styles.input}
-            value={date}
-            onChangeText={setDate}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor={theme.colors.muted}
-          />
-
-          <Text style={styles.sectionLabel}>{t('common.category')}</Text>
-          <View style={styles.wrapRow}>
-            {CATEGORIES.map((cat) => (
+        <View style={styles.segmentedTrack}>
+          {(
+            [
+              [1, t('expense.stepDetails')],
+              [2, t('expense.stepSplit')],
+            ] as const
+          ).map(([value, label]) => {
+            const active = step === value;
+            return (
               <Pressable
-                key={cat}
+                key={value}
                 accessibilityRole="button"
-                accessibilityLabel={t(`categories.${cat}`)}
-                accessibilityState={{ selected: category === cat }}
-                onPress={() => setCategory(cat)}
-                style={[styles.chip, category === cat && styles.chipActive]}
+                accessibilityLabel={label}
+                accessibilityState={{ selected: active }}
+                onPress={() => setStep(value)}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
               >
-                <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>
-                  {t(`categories.${cat}`)}
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                  {label}
                 </Text>
               </Pressable>
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.sectionLabel}>{t('expense.paidBy')}</Text>
-          <View style={styles.wrapRow}>
-            {group.members.map((m) => {
-              const active = payerId === m.id;
-              return (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={m.name}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setPayerId(m.id)}
-                  style={[styles.personChip, active && styles.chipActive]}
-                >
-                  <AvatarTag name={m.name} color={m.color} size={22} />
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{m.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={[styles.sectionLabel, { marginTop: 6 }]}>{t('expense.participants')}</Text>
-          <View style={styles.wrapRow}>
-            {group.members.map((m) => {
-              const active = participantIds.includes(m.id);
-              return (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={m.name}
-                  accessibilityState={{ checked: active }}
-                  onPress={() => toggleParticipant(m.id)}
-                  style={[styles.personChip, active && styles.chipActive]}
-                >
-                  <AvatarTag name={m.name} color={m.color} size={22} />
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{m.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.splitHeader}>
-            <Text style={styles.sectionLabel}>{t('expense.splitMode')}</Text>
-            <RouteBadge label={t(`expense.${splitMode}`)} tone="pending" showPrefix={false} />
-          </View>
-
-          <View style={styles.segmentedTrack}>
-            {(['equal', 'parts', 'amounts', 'percentages'] as SplitMode[]).map((mode) => {
-              const active = splitMode === mode;
-              return (
-                <Pressable
-                  key={mode}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(`expense.${mode}`)}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setSplitMode(mode)}
-                  style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-                >
-                  <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                    {t(`expense.${mode}`)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {splitMode !== 'equal' && (
-            <View style={styles.splitInputsBox}>
-              {participantIds.map((pid) => {
-                const member = group.members.find((m) => m.id === pid);
-                return (
-                  <View key={pid} style={styles.splitRow}>
-                    <AvatarTag
-                      name={member?.name ?? pid}
-                      color={member?.color ?? theme.colors.accent}
-                      size={26}
-                      showName
-                    />
-                    <TextInput
-                      accessibilityLabel={`${member?.name ?? pid} ${splitMode}`}
-                      style={styles.smallInput}
-                      value={parts[pid] ?? ''}
-                      onChangeText={(v) => setParts((p) => ({ ...p, [pid]: v }))}
-                      keyboardType="decimal-pad"
-                      placeholder={
-                        splitMode === 'percentages' ? '0' : splitMode === 'parts' ? '1' : '0.00'
-                      }
-                      placeholderTextColor={theme.colors.muted}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          {previewError ? (
-            <Text style={styles.inlineError} accessibilityRole="alert">
-              {previewError}
-            </Text>
-          ) : null}
-
-          <Text style={[styles.sectionLabel, { marginTop: 4 }]}>{t('expense.preview')}</Text>
-          {preview.map((p, idx) => {
-            const member = group.members.find((m) => m.id === p.memberId);
-            return (
-              <View key={p.memberId} style={[styles.splitRow, idx > 0 && styles.splitRowBorder]}>
-                <AvatarTag
-                  name={member?.name ?? p.memberId}
-                  color={member?.color ?? theme.colors.accent}
-                  size={26}
-                  showName
-                />
-                <Text style={styles.mono}>{formatMinor(p.amount, currency, locale)}</Text>
-              </View>
             );
           })}
-          {preview.length === 0 ? <Text style={styles.muted}>{t('common.none')}</Text> : null}
-
-          <View style={styles.rememberRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rememberTitle}>{t('expense.rememberSplit')}</Text>
-              <Text style={styles.muted}>{t('expense.rememberSplitHint')}</Text>
-            </View>
-            <Switch
-              accessibilityLabel={t('expense.rememberSplit')}
-              value={rememberSplit}
-              onValueChange={setRememberSplit}
-              trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
-              thumbColor={theme.colors.white}
-            />
-          </View>
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.photoHeaderRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sectionLabel}>{t('expense.receiptPhoto')}</Text>
-              <Text style={styles.muted}>
-                {photoUri ? t('expense.photoAdded') : t('expense.noPhotoYet')}
-              </Text>
-            </View>
-            {Platform.OS !== 'web' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('expense.addPhoto')}
-                onPress={() => {
-                  void pickPhotoNative();
-                }}
-                style={styles.secondarySmall}
-              >
-                <Text style={styles.secondarySmallText}>
-                  {photoUri ? t('expense.changePhoto') : t('expense.attachPhoto')}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
+        {step === 1 ? (
+          <Columns
+            left={
+              <View style={styles.card}>
+                <View style={styles.amountHeaderRow}>
+                  <Text style={styles.sectionLabel}>{t('expense.amountSection')}</Text>
+                  <View style={styles.currencyRow}>
+                    {[group.baseCurrency, 'BRL', 'USD', 'EUR', 'GBP', 'JPY']
+                      .filter((v, i, a) => a.indexOf(v) === i)
+                      .map((c) => (
+                        <Pressable
+                          key={c}
+                          accessibilityRole="button"
+                          accessibilityLabel={c}
+                          accessibilityState={{ selected: currency === c }}
+                          onPress={() => setCurrency(c)}
+                          style={[styles.currencyPill, currency === c && styles.currencyPillActive]}
+                        >
+                          <Text
+                            style={[
+                              styles.currencyPillText,
+                              currency === c && styles.currencyPillTextActive,
+                            ]}
+                          >
+                            {c}
+                          </Text>
+                        </Pressable>
+                      ))}
+                  </View>
+                </View>
 
-          {photoUri ? (
-            <View style={{ gap: 8 }}>
-              <Image
-                source={{ uri: photoUri }}
-                style={styles.photoPreview}
-                accessibilityLabel={t('a11y.receiptPhoto')}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('expense.removePhoto')}
-                onPress={() => setPhotoUri(undefined)}
-                style={styles.secondarySmall}
-              >
-                <Text style={styles.secondarySmallText}>{t('expense.removePhoto')}</Text>
-              </Pressable>
-            </View>
-          ) : null}
+                <View style={styles.amountDisplayBox}>
+                  <Text style={styles.amountHero} testID="live-amount-display">
+                    {displayAmount}
+                  </Text>
+                  <TextInput
+                    accessibilityLabel={t('expense.amount')}
+                    style={styles.amountInlineInput}
+                    value={amountText}
+                    onChangeText={setAmountText}
+                    placeholder={curInfo.decimals === 0 ? '0' : `0${decimalSep}00`}
+                    placeholderTextColor={theme.colors.muted}
+                    keyboardType="decimal-pad"
+                  />
+                </View>
 
-          {Platform.OS === 'web'
-            ? React.createElement('input', {
-                ref: (el: HTMLInputElement | null) => {
-                  fileInputRef.current = el;
-                },
-                type: 'file',
-                accept: 'image/*',
-                'aria-label': t('expense.receiptPhoto'),
-                onChange: onWebFileChange,
-                style: {
-                  fontFamily: theme.font.body,
-                  fontSize: 13,
-                  color: theme.colors.ink,
-                },
-              })
-            : null}
+                <NumericKeypad
+                  decimalSeparator={decimalSep}
+                  allowDecimal={curInfo.decimals > 0}
+                  onDigit={onKeypadDigit}
+                  onDecimal={onKeypadDecimal}
+                  onBackspace={onKeypadBackspace}
+                  backspaceLabel={t('expense.backspace')}
+                />
+              </View>
+            }
+            right={
+              <>
+                <View style={styles.card}>
+                  <Text style={styles.sectionLabel}>{t('expense.description')}</Text>
+                  <TextInput
+                    accessibilityLabel={t('expense.description')}
+                    style={styles.input}
+                    value={description}
+                    onChangeText={setDescription}
+                    placeholder={t('expense.description')}
+                    placeholderTextColor={theme.colors.muted}
+                  />
 
-          <Text style={[styles.sectionLabel, { marginTop: 6 }]}>{t('common.note')}</Text>
-          <TextInput
-            accessibilityLabel={t('common.note')}
-            style={styles.input}
-            value={note}
-            onChangeText={setNote}
-            placeholder={t('expense.notePlaceholder')}
-            placeholderTextColor={theme.colors.muted}
+                  <Text style={styles.sectionLabel}>{t('common.date')}</Text>
+                  <TextInput
+                    accessibilityLabel={t('common.date')}
+                    style={styles.input}
+                    value={date}
+                    onChangeText={setDate}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={theme.colors.muted}
+                  />
+
+                  <Text style={styles.sectionLabel}>{t('common.category')}</Text>
+                  <View style={styles.wrapRow}>
+                    {CATEGORIES.map((cat) => (
+                      <Pressable
+                        key={cat}
+                        accessibilityRole="button"
+                        accessibilityLabel={t(`categories.${cat}`)}
+                        accessibilityState={{ selected: category === cat }}
+                        onPress={() => setCategory(cat)}
+                        style={[styles.chip, category === cat && styles.chipActive]}
+                      >
+                        <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>
+                          {t(`categories.${cat}`)}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={styles.card}>
+                  <View style={styles.photoHeaderRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.sectionLabel}>{t('expense.receiptPhoto')}</Text>
+                      <Text style={styles.muted}>
+                        {photoUri ? t('expense.photoAdded') : t('expense.noPhotoYet')}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        photoUri ? t('expense.changePhoto') : t('expense.attachPhoto')
+                      }
+                      onPress={() => {
+                        if (Platform.OS === 'web') fileInputRef.current?.click();
+                        else void pickPhotoNative();
+                      }}
+                      style={styles.secondarySmall}
+                    >
+                      <Text style={styles.secondarySmallText}>
+                        {photoUri ? t('expense.changePhoto') : t('expense.attachPhoto')}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {photoUri ? (
+                    <View style={{ gap: 8 }}>
+                      <Image
+                        source={{ uri: photoUri }}
+                        style={styles.photoPreview}
+                        accessibilityLabel={t('a11y.receiptPhoto')}
+                      />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('expense.removePhoto')}
+                        onPress={() => setPhotoUri(undefined)}
+                        style={styles.secondarySmall}
+                      >
+                        <Text style={styles.secondarySmallText}>{t('expense.removePhoto')}</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+
+                  {Platform.OS === 'web'
+                    ? React.createElement('input', {
+                        ref: (el: HTMLInputElement | null) => {
+                          fileInputRef.current = el;
+                        },
+                        type: 'file',
+                        accept: 'image/*',
+                        'aria-hidden': true,
+                        tabIndex: -1,
+                        onChange: onWebFileChange,
+                        style: { display: 'none' },
+                      })
+                    : null}
+
+                  <Text style={[styles.sectionLabel, { marginTop: 6 }]}>{t('common.note')}</Text>
+                  <TextInput
+                    accessibilityLabel={t('common.note')}
+                    style={styles.input}
+                    value={note}
+                    onChangeText={setNote}
+                    placeholder={t('expense.notePlaceholder')}
+                    placeholderTextColor={theme.colors.muted}
+                  />
+                </View>
+              </>
+            }
           />
-        </View>
+        ) : (
+          <Columns
+            left={
+              <View style={styles.card}>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionLabel}>{t('expense.paidBy')}</Text>
+                  {addMemberButton('payer', t('expense.paidBy'))}
+                </View>
+                <View style={styles.wrapRow}>
+                  {group.members.map((m) => {
+                    const active = payerId === m.id;
+                    return (
+                      <Pressable
+                        key={m.id}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setPayerId(m.id)}
+                        style={[styles.personChip, active && styles.chipActive]}
+                      >
+                        <AvatarTag name={m.name} color={m.color} size={22} decorative />
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                          {m.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionLabel}>{t('expense.participants')}</Text>
+                  {addMemberButton('participants', t('expense.participants'))}
+                </View>
+                <View style={styles.wrapRow}>
+                  {group.members.map((m) => {
+                    const active = participantIds.includes(m.id);
+                    return (
+                      <Pressable
+                        key={m.id}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: active }}
+                        aria-checked={active}
+                        onPress={() => toggleParticipant(m.id)}
+                        style={[styles.personChip, active && styles.chipActive]}
+                      >
+                        <AvatarTag name={m.name} color={m.color} size={22} decorative />
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                          {m.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            }
+            right={
+              <View style={styles.card}>
+                <View style={styles.splitHeader}>
+                  <Text style={styles.sectionLabel}>{t('expense.splitMode')}</Text>
+                  <RouteBadge label={t(`expense.${splitMode}`)} tone="pending" showPrefix={false} />
+                </View>
+
+                <View style={styles.segmentedTrack}>
+                  {(['equal', 'parts', 'amounts', 'percentages'] as SplitMode[]).map((mode) => {
+                    const active = splitMode === mode;
+                    return (
+                      <Pressable
+                        key={mode}
+                        accessibilityRole="button"
+                        accessibilityLabel={t(`expense.${mode}`)}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setSplitMode(mode)}
+                        style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                      >
+                        <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                          {t(`expense.${mode}`)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {splitMode !== 'equal' && (
+                  <View style={styles.splitInputsBox}>
+                    {participantIds.map((pid) => {
+                      const member = group.members.find((m) => m.id === pid);
+                      return (
+                        <View key={pid} style={styles.splitRow}>
+                          <AvatarTag
+                            name={member?.name ?? pid}
+                            color={member?.color ?? theme.colors.accent}
+                            size={26}
+                            showName
+                          />
+                          <TextInput
+                            accessibilityLabel={`${member?.name ?? pid} ${splitMode}`}
+                            style={styles.smallInput}
+                            value={parts[pid] ?? ''}
+                            onChangeText={(v) => setParts((p) => ({ ...p, [pid]: v }))}
+                            keyboardType="decimal-pad"
+                            placeholder={
+                              splitMode === 'percentages'
+                                ? '0'
+                                : splitMode === 'parts'
+                                  ? '1'
+                                  : '0.00'
+                            }
+                            placeholderTextColor={theme.colors.muted}
+                          />
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+
+                {previewError ? (
+                  <Text style={styles.inlineError} accessibilityRole="alert">
+                    {previewError}
+                  </Text>
+                ) : null}
+
+                <Text style={[styles.sectionLabel, { marginTop: 4 }]}>{t('expense.preview')}</Text>
+                {preview.map((p, idx) => {
+                  const member = group.members.find((m) => m.id === p.memberId);
+                  return (
+                    <View
+                      key={p.memberId}
+                      style={[styles.splitRow, idx > 0 && styles.splitRowBorder]}
+                    >
+                      <AvatarTag
+                        name={member?.name ?? p.memberId}
+                        color={member?.color ?? theme.colors.accent}
+                        size={26}
+                        showName
+                      />
+                      <Text style={styles.mono}>{formatMinor(p.amount, currency, locale)}</Text>
+                    </View>
+                  );
+                })}
+                {preview.length === 0 ? <Text style={styles.muted}>{t('common.none')}</Text> : null}
+
+                <View style={styles.rememberRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rememberTitle}>{t('expense.rememberSplit')}</Text>
+                    <Text style={styles.muted}>{t('expense.rememberSplitHint')}</Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel={t('expense.rememberSplit')}
+                    value={rememberSplit}
+                    onValueChange={setRememberSplit}
+                    trackColor={{ false: theme.colors.line, true: theme.colors.accent }}
+                    thumbColor={theme.colors.white}
+                    // prop exclusiva do react-native-web para o thumb ligado
+                    {...{ activeThumbColor: theme.colors.white }}
+                  />
+                </View>
+              </View>
+            }
+          />
+        )}
 
         {error ? (
           <Text style={styles.inlineError} accessibilityRole="alert">
@@ -634,16 +716,25 @@ export default function AddExpenseScreen() {
           </Text>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('expense.saveToRoute')}
-          onPress={() => {
-            void onSave();
-          }}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryButtonText}>{t('expense.saveToRoute')}</Text>
-        </Pressable>
+        {step === 1 ? (
+          <PressScale
+            accessibilityLabel={t('expense.continue')}
+            onPress={() => setStep(2)}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonText}>{t('expense.continue')}</Text>
+          </PressScale>
+        ) : (
+          <PressScale
+            accessibilityLabel={t('expense.saveToRoute')}
+            onPress={() => {
+              void onSave();
+            }}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryButtonText}>{t('expense.saveToRoute')}</Text>
+          </PressScale>
+        )}
 
         {existing ? (
           <Pressable
@@ -668,6 +759,12 @@ export default function AddExpenseScreen() {
             void onConfirmDelete();
           }}
         />
+        <AddMemberModal
+          group={group}
+          visible={addingFor !== null}
+          onClose={() => setAddingFor(null)}
+          onAdded={onMemberAdded}
+        />
         <View testID="screen-content-end" style={{ height: 1 }} />
       </ScrollView>
     </SafeAreaView>
@@ -682,7 +779,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       padding: 20,
       paddingTop: 16,
       gap: 14,
-      maxWidth: 540,
+      maxWidth: SHELL_MAX_WIDTH,
       width: '100%',
       alignSelf: 'center',
       paddingBottom: 40,
@@ -691,14 +788,20 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     backButton: {
       width: 44,
       height: 44,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.line,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    backIcon: { fontFamily: font.display, fontSize: 24, color: colors.ink, marginTop: -2 },
+    backIcon: {
+      fontFamily: font.display,
+      fontSize: 24,
+      letterSpacing: -0.6,
+      color: colors.ink,
+      marginTop: -2,
+    },
     eyebrow: {
       fontFamily: font.monoSemiBold,
       fontSize: 11,
@@ -706,12 +809,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       textTransform: 'uppercase',
       letterSpacing: 1,
     },
-    title: { fontFamily: font.display, fontSize: 24, color: colors.ink },
+    title: { fontFamily: font.display, fontSize: 24, letterSpacing: -0.6, color: colors.ink },
     card: {
       backgroundColor: colors.surface,
       borderColor: colors.line,
       borderWidth: 1,
-      borderRadius: 20,
+      borderRadius: 12,
       padding: 18,
       gap: 12,
     },
@@ -728,11 +831,17 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       justifyContent: 'space-between',
       gap: 8,
     },
-    currencyRow: { flexDirection: 'row', gap: 6 },
+    currencyRow: {
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'flex-end',
+      gap: 6,
+    },
     currencyPill: {
       minHeight: 34,
       paddingHorizontal: 12,
-      borderRadius: 999,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.surface,
@@ -743,7 +852,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.accent,
       borderColor: colors.accent,
     },
-    currencyPillText: { fontFamily: font.monoSemiBold, fontSize: 11, color: colors.ink },
+    currencyPillText: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 11,
+      color: colors.ink,
+    },
     currencyPillTextActive: { color: colors.onAccent },
     amountDisplayBox: {
       flexDirection: 'row',
@@ -764,7 +878,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       maxWidth: 130,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 12,
+      borderRadius: 8,
       paddingHorizontal: 10,
       fontFamily: font.mono,
       fontSize: 14,
@@ -776,7 +890,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       minHeight: 46,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingHorizontal: 14,
       paddingVertical: 10,
       fontFamily: font.body,
@@ -789,7 +903,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       minWidth: 92,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 12,
+      borderRadius: 8,
       paddingHorizontal: 10,
       fontFamily: font.mono,
       fontSize: 14,
@@ -804,7 +918,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingHorizontal: 14,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: colors.surface,
       justifyContent: 'center',
     },
@@ -814,7 +928,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingHorizontal: 12,
       borderWidth: 1,
       borderColor: colors.line,
-      borderRadius: 999,
+      borderRadius: 8,
       backgroundColor: colors.surface,
       flexDirection: 'row',
       alignItems: 'center',
@@ -823,6 +937,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
     chipText: { fontFamily: font.bodySemiBold, fontSize: 13, color: colors.ink },
     chipTextActive: { color: colors.onAccent },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
     splitHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -831,14 +951,14 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
     segmentedTrack: {
       flexDirection: 'row',
       backgroundColor: colors.recess,
-      borderRadius: 14,
+      borderRadius: 8,
       padding: 4,
       gap: 4,
     },
     segmentBtn: {
       flex: 1,
       minHeight: 38,
-      borderRadius: 11,
+      borderRadius: 6,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 4,
@@ -860,7 +980,12 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       gap: 10,
     },
     splitRowBorder: { borderTopWidth: 1, borderTopColor: colors.line },
-    mono: { fontFamily: font.monoSemiBold, fontSize: 14, color: colors.ink },
+    mono: {
+      fontFamily: font.monoSemiBold,
+      fontVariant: ['tabular-nums'],
+      fontSize: 14,
+      color: colors.ink,
+    },
     muted: { fontFamily: font.body, fontSize: 13, color: colors.muted },
     inlineError: {
       fontFamily: font.bodySemiBold,
@@ -869,7 +994,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       backgroundColor: colors.oweSoft,
       paddingHorizontal: 12,
       paddingVertical: 8,
-      borderRadius: 10,
+      borderRadius: 8,
     },
     rememberRow: {
       flexDirection: 'row',
@@ -890,7 +1015,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       width: '100%',
       maxWidth: 320,
       height: 180,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.recess,
@@ -900,7 +1025,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       paddingVertical: 14,
       paddingHorizontal: 20,
       backgroundColor: colors.accent,
-      borderRadius: 16,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -909,7 +1034,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       minHeight: 40,
       paddingVertical: 8,
       paddingHorizontal: 14,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.line,
       backgroundColor: colors.surface,
@@ -922,7 +1047,7 @@ function makeStyles(theme: ReturnType<typeof useTheme>['theme']) {
       minHeight: 48,
       paddingVertical: 12,
       paddingHorizontal: 18,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.danger,
       backgroundColor: colors.surface,

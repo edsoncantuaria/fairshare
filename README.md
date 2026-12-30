@@ -1,15 +1,15 @@
 <a id="readme-top"></a>
-<p align="center"><img src="assets/brand/logo.svg" width="96" alt="Fairshare"></p>
-<h1 align="center">Fairshare</h1>
+<p align="center"><img src="assets/brand/logo.svg" width="96" alt="Pario"></p>
+<h1 align="center">Pario</h1>
 <p align="center">Split the trip. Settle with the fewest transfers.</p>
 <p align="center">English · [Português](README.pt-BR.md) · [Español](README.es.md)</p>
 
-<p align="center"><img src="docs/assets/preview.gif" width="320" alt="Fairshare group and settle screens"></p>
+<p align="center"><img src="docs/assets/preview.gif" width="320" alt="Pario group and settle screens"></p>
 
-Fairshare is an offline-first expense-splitting notebook for trips and temporary shared homes. It tracks who paid, who participated, and suggests the smallest set of transfers to settle up. No account, no server.
+Pario is an offline-first expense-splitting notebook for trips and temporary shared homes. It tracks who paid, who participated, and suggests the smallest set of transfers to settle up. No account, no server.
 
 > [!IMPORTANT]
-> Local-first: everything stays on the device. Fairshare does not move money; it tells people who owes whom.
+> Local-first: everything stays on the device. Pario does not move money; it tells people who owes whom.
 
 ## What it is not
 
@@ -28,7 +28,10 @@ Expected: the app opens on the group list in English (or your system language) w
 
 ## Features
 
-- **A Rota UI**: trips as vertical dotted routes with color-coded payer pins, central `+` tab bar, large numeric keypad with live split preview, and night mode (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Warm Paper & Burgundy UI**: 2-step expense wizard with numeric keypad and live split preview, central `+` tab bar, search by description, two columns on wide screens, light and dark themes (Space Grotesk / Hanken Grotesk / Azeret Mono).
+- **Verify before paying**: each suggested transfer has a receipt with issuer, amount, expiry and integrity code; copying the receipt or the Pix code requires confirming who receives.
+- Add a person without leaving the expense draft; phone, CPF and CNPJ Pix keys are formatted as typed values are saved.
+- JSON import shows a preview (trip, currency, counts, integrity code) before writing anything.
 - Members (2-30) with custom pin colors and optional Pix key, expenses, partial/full settlements, manual exchange rates with live preview.
 - Split modes: equal, by parts, by exact amounts, by percentages, with "remember last split" option.
 - Integer minor-unit arithmetic (0 and 3 decimal currencies such as JPY/KWD).
@@ -46,6 +49,8 @@ Expected: the app opens on the group list in English (or your system language) w
 | Exact amounts must sum to the total; percentages must sum to 100%; no unknown, duplicate or empty participants; no negative amounts | `tests/domain/split.test.ts` |
 | Settlement is optimal up to 10 non-zero balances and checked against brute force | `tests/domain/settle.test.ts` |
 | Pix EMV/BR Code payload formatting, ASCII sanitization, and CRC16-CCITT | `tests/domain/pix.test.ts` |
+| Phone, CPF and CNPJ Pix keys are formatted and converted back to the BR Code format | `tests/domain/masks.test.ts` |
+| Receipt codes are deterministic, expire in 7 days and require identity confirmation | `tests/domain/verification.test.ts` |
 | Currency conversion needs a valid rate | `tests/domain/money.test.ts` |
 | Import rejects invalid JSON, a missing schema version and a mismatched group; duplicates are detected and skipped on merge; `pixKey` stays backwards-compatible | `tests/domain/exportImport.test.ts` |
 | Every locale key exists in English, Portuguese and Spanish | `tests/domain/i18n.test.ts` |

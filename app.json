@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Fairshare",
+    "name": "Pario",
     "slug": "fairshare",
     "version": "1.0.0",
     "scheme": "fairshare",
@@ -11,7 +11,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F5F3FA"
+      "backgroundColor": "#FAF8F5"
     },
     "ios": {
       "supportsTablet": true,
@@ -20,7 +20,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F5F3FA",
+        "backgroundColor": "#FAF8F5",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
